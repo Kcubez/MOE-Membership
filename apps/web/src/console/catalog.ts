@@ -1,5 +1,12 @@
+import type { Category } from './program-api';
 import { call } from './client';
 export type Plan = {
+  categoryId: string | null;
+  category: Category | null;
+  programType: string;
+  eligibleCount: number | null;
+  price: string;
+  status: string;
   id: string;
   name: string;
   description: string;
@@ -12,6 +19,13 @@ export type Plan = {
   _count?: { memberships: number; meetupSessions?: number };
 };
 export type Membership = {
+  programTypeSnapshot: string | null;
+  occurrenceIds: string[];
+  attendanceDates: { id: string; name: string; date: string }[];
+  pricePaid: string | null;
+  paymentMethod: string | null;
+  paymentReference: string | null;
+  notes: string;
   id: string;
   userId: string;
   planId: string;
@@ -44,6 +58,11 @@ export type Audit = {
 };
 export type Page<T> = { items: T[]; nextCursor: string | null };
 export type PlanInput = {
+  categoryId: string;
+  programType: string;
+  eligibleCount: number;
+  price: string;
+  status: string;
   name: string;
   description: string;
   benefits: string;
@@ -63,21 +82,24 @@ export const catalogApi = {
       archived?: string;
       trash?: string;
       limit?: number;
+      status?: string;
+      programType?: string;
+      configured?: string;
     },
     signal?: AbortSignal,
   ) =>
-    call<Page<Plan>>(`/admin/plans?${query({ limit: 20, ...values })}`, {
+    call<Page<Plan>>(`/admin/programs?${query({ limit: 20, ...values })}`, {
       signal,
     }),
   createPlan: (body: PlanInput) =>
-    call<Plan>('/admin/plans', { method: 'POST', body }),
+    call<Plan>('/admin/programs', { method: 'POST', body }),
   editPlan: (id: string, body: PlanInput & { version: number }) =>
-    call<Plan>(`/admin/plans/${encodeURIComponent(id)}`, {
+    call<Plan>(`/admin/programs/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body,
     }),
   availability: (plan: Plan, reason: string) =>
-    call<Plan>(`/admin/plans/${encodeURIComponent(plan.id)}/availability`, {
+    call<Plan>(`/admin/programs/${encodeURIComponent(plan.id)}/availability`, {
       method: 'PATCH',
       body: { archived: !plan.archived, version: plan.version, reason },
     }),
@@ -87,7 +109,7 @@ export const catalogApi = {
     reason: string,
   ) =>
     call<{ success: boolean }>(
-      `/admin/plans/${encodeURIComponent(plan.id)}/trash`,
+      `/admin/programs/${encodeURIComponent(plan.id)}/trash`,
       {
         method: 'PATCH',
         body: { action, version: plan.version, reason },
@@ -104,7 +126,7 @@ export const catalogApi = {
     signal?: AbortSignal,
   ) =>
     call<Page<Membership>>(
-      `/admin/memberships?${query({ limit: 15, ...values })}`,
+      `/admin/enrollments?${query({ limit: 15, ...values })}`,
       { signal },
     ),
   assign: (body: {
@@ -115,7 +137,7 @@ export const catalogApi = {
     startDate: string;
     endDate: string;
     reason: string;
-  }) => call<Membership>('/admin/memberships', { method: 'POST', body }),
+  }) => call<Membership>('/admin/enrollments', { method: 'POST', body }),
   edit: (
     item: Membership,
     body: {
@@ -125,7 +147,7 @@ export const catalogApi = {
       reason: string;
     },
   ) =>
-    call<Membership>(`/admin/memberships/${encodeURIComponent(item.id)}`, {
+    call<Membership>(`/admin/enrollments/${encodeURIComponent(item.id)}`, {
       method: 'PATCH',
       body: { ...body, version: item.version },
     }),
@@ -139,16 +161,16 @@ export const catalogApi = {
     },
   ) =>
     call<Membership>(
-      `/admin/memberships/${encodeURIComponent(item.id)}/renew`,
+      `/admin/enrollments/${encodeURIComponent(item.id)}/renew`,
       { method: 'POST', body: { ...body, planVersion: item.plan.version } },
     ),
   cancel: (item: Membership, reason: string) =>
     call<Membership>(
-      `/admin/memberships/${encodeURIComponent(item.id)}/cancel`,
+      `/admin/enrollments/${encodeURIComponent(item.id)}/cancel`,
       { method: 'POST', body: { version: item.version, reason } },
     ),
   audit: (
-    kind: 'plans' | 'memberships' | 'sessions',
+    kind: 'plans' | 'memberships' | 'sessions' | 'training-events',
     id: string,
     signal?: AbortSignal,
   ) =>

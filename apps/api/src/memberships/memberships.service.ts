@@ -1,4 +1,10 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { eventScope } from '../common/domain/event-access.js';
+import {
+  Injectable,
+  Inject,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Membership, Prisma } from '../generated/prisma/client.js';
 import { assertWrite, audit, type Actor } from '../common/domain/access.js';
@@ -17,12 +23,42 @@ const include = {
       profile: { select: { memberNumber: true } },
     },
   },
-  plan: true,
+  plan: { include: { category: true } },
+  occurrences: {
+    include: {
+      session: { select: { id: true, name: true, meetupDate: true } },
+    },
+  },
 } as const;
+function includeFor(actor?: Pick<Actor, 'id' | 'role'>) {
+  return {
+    ...include,
+    occurrences: {
+      ...include.occurrences,
+      ...(actor?.role === 'admin'
+        ? { where: { session: eventScope(actor) } }
+        : {}),
+    },
+  };
+}
 type Item = Prisma.MembershipGetPayload<{ include: typeof include }>;
-function view(item: Item) {
+function view(item: Item, internal = true) {
   return {
     ...item,
+    ...(!internal
+      ? {
+          notes: undefined,
+          paymentMethod: undefined,
+          paymentReference: undefined,
+          pricePaid: undefined,
+        }
+      : {}),
+    occurrenceIds: item.occurrences.map((o) => o.sessionId),
+    attendanceDates: item.occurrences.map((o) => ({
+      id: o.sessionId,
+      name: o.session.name,
+      date: o.session.meetupDate.toISOString().slice(0, 10),
+    })),
     startDate: item.startDate.toISOString().slice(0, 10),
     endDate: item.endDate.toISOString().slice(0, 10),
     status: membershipStatus(item),
@@ -41,16 +77,27 @@ function snapshot(item: Membership) {
     cancelledAt: item.cancelledAt?.toISOString() || null,
     cancellationReason: item.cancellationReason,
     renewedFromId: item.renewedFromId,
+    programTypeSnapshot: item.programTypeSnapshot,
+    pricePaid: item.pricePaid?.toString() ?? null,
+    paymentMethod: item.paymentMethod,
+    paymentReference: item.paymentReference,
+    notes: item.notes,
   };
 }
 export type AssignInput = {
   userId: string;
   planId: string;
   planVersion: number;
-  totalVisits: number;
-  startDate: string;
-  endDate: string;
+  totalVisits?: number;
+  startDate?: string;
+  endDate?: string;
+  occurrenceIds?: string[];
+  pricePaid?: string;
+  paymentMethod?: string;
+  paymentReference?: string;
+  notes?: string;
   reason: string;
+  requireConfigured?: boolean;
 };
 @Injectable()
 export class MembershipsService {
@@ -79,6 +126,7 @@ export class MembershipsService {
       status?: string;
     },
     owner?: string,
+    operator?: Actor,
   ) {
     const items = await this.db.client.membership.findMany({
       where: {
@@ -109,32 +157,34 @@ export class MembershipsService {
             }
           : {}),
       },
-      include,
+      include: includeFor(operator),
       orderBy: { id: 'asc' },
       take: query.limit + 1,
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
     });
     const more = items.length > query.limit;
     return {
-      items: items.slice(0, query.limit).map(view),
+      items: items.slice(0, query.limit).map((item) => view(item, !owner)),
       nextCursor: more ? items[query.limit - 1]!.id : null,
     };
   }
-  async get(id: string, owner?: string) {
+  async get(id: string, owner?: string, operator?: Actor) {
     const item = await this.db.client.membership.findFirst({
       where: { id, ...(owner ? { userId: owner } : {}) },
-      include,
+      include: includeFor(operator),
     });
     if (!item) throw new NotFoundException();
-    return view(item);
+    return view(item, !owner);
   }
   async assign(actor: Actor, input: AssignInput, renewedFromId?: string) {
-    const period = dates(input.startDate, input.endDate);
     return this.db.client.$transaction(
       async (tx) => {
         const admin = await assertWrite(tx, actor, input.userId);
         await tx.$queryRaw`SELECT id FROM plans WHERE id=${input.planId} FOR UPDATE`;
-        const plan = await tx.plan.findUnique({ where: { id: input.planId } });
+        const plan = await tx.plan.findUnique({
+          where: { id: input.planId },
+          include: { category: true },
+        });
         const user = await tx.authUser.findUnique({
           where: { id: input.userId },
         });
@@ -149,7 +199,12 @@ export class MembershipsService {
             'INVALID_STATE',
             'Cannot assign a membership to a disabled account.',
           );
-        if (plan.archived || plan.trashedAt)
+        if (
+          plan.archived ||
+          plan.trashedAt ||
+          plan.status !== 'Active' ||
+          (plan.categoryId && !plan.category?.active)
+        )
           conflict(
             'PLAN_ARCHIVED',
             'This plan is archived. Choose an available plan.',
@@ -158,6 +213,101 @@ export class MembershipsService {
           conflict(
             'PLAN_CHANGED',
             'The program changed. Refresh and review it before purchasing.',
+          );
+        const configured = plan.eligibleCount !== null;
+        if (input.requireConfigured && !configured)
+          conflict(
+            'PROGRAM_NOT_CONFIGURED',
+            'Configure the program category and eligible count before enrollment.',
+          );
+        if (
+          !configured &&
+          (!input.startDate || !input.endDate || !input.totalVisits)
+        )
+          throw new BadRequestException(
+            'Legacy memberships require dates and visits.',
+          );
+        const ids = input.occurrenceIds || [];
+        let selected: { id: string; meetupDate: Date }[] = [];
+        if (configured) {
+          if (
+            input.totalVisits !== undefined &&
+            input.totalVisits !== plan.eligibleCount
+          )
+            conflict(
+              'PROGRAM_ALLOWANCE_FIXED',
+              'Eligible count is defined by the program.',
+            );
+          if (plan.programType === 'Training and Event') {
+            if (!ids.length || ids.length > plan.eligibleCount!)
+              conflict(
+                'INVALID_DATES',
+                'Choose attendance dates within the program allowance.',
+              );
+            selected = await tx.meetupSession.findMany({
+              where: {
+                id: { in: ids },
+                planId: plan.id,
+                trainingEventId: { not: null },
+                ...eventScope(admin),
+              },
+              select: { id: true, meetupDate: true },
+              orderBy: { meetupDate: 'asc' },
+            });
+            if (
+              selected.length !== ids.length ||
+              new Set(
+                selected.map((o) => o.meetupDate.toISOString().slice(0, 10)),
+              ).size !== ids.length
+            )
+              conflict(
+                'INVALID_DATES',
+                'Choose distinct assigned attendance dates of this program.',
+              );
+          } else if (ids.length)
+            conflict(
+              'EVENTS_NOT_REQUIRED',
+              'Membership and Advisor enrollments do not accept event dates.',
+            );
+          const active = await tx.membership.findFirst({
+            where: {
+              userId: input.userId,
+              planId: input.planId,
+              cancelledAt: null,
+              startDate: { lte: new Date(yangonToday() + 'T00:00Z') },
+              endDate: { gte: new Date(yangonToday() + 'T00:00Z') },
+              usedVisits: { lt: tx.membership.fields.totalVisits },
+            },
+          });
+          if (active)
+            conflict(
+              'ACTIVE_ENROLLMENT_EXISTS',
+              'This member already has an active enrollment for this program.',
+            );
+        }
+        const start =
+          input.startDate || selected[0]?.meetupDate.toISOString().slice(0, 10);
+        const end =
+          input.endDate ||
+          selected.at(-1)?.meetupDate.toISOString().slice(0, 10);
+        if (!start || !end)
+          conflict('DATES_REQUIRED', 'Enter validity start and end dates.');
+        const period = dates(start, end);
+        if (
+          selected.some(
+            (o) =>
+              o.meetupDate < period.startDate || o.meetupDate > period.endDate,
+          )
+        )
+          conflict(
+            'DATES_OUTSIDE_VALIDITY',
+            'Validity must include the selected attendance dates.',
+          );
+        const total = configured ? plan.eligibleCount! : input.totalVisits;
+        if (!total)
+          conflict(
+            'PROGRAM_NOT_CONFIGURED',
+            'Configure the program allowance first.',
           );
         if (renewedFromId) {
           await tx.$queryRaw`SELECT id FROM memberships WHERE id=${renewedFromId} FOR UPDATE`;
@@ -176,10 +326,16 @@ export class MembershipsService {
             userId: input.userId,
             planId: input.planId,
             ...period,
-            totalVisits: input.totalVisits,
+            totalVisits: total,
+            programTypeSnapshot: configured ? plan.programType : null,
+            pricePaid: input.pricePaid ?? plan.price,
+            paymentMethod: input.paymentMethod,
+            paymentReference: input.paymentReference,
+            notes: input.notes ?? '',
+            occurrences: { create: selected.map((o) => ({ sessionId: o.id })) },
             renewedFromId: renewedFromId || null,
           },
-          include,
+          include: includeFor(actor),
         });
         await audit(
           tx,
@@ -200,10 +356,16 @@ export class MembershipsService {
     actor: Actor,
     id: string,
     input: {
-      startDate: string;
-      endDate: string;
+      startDate?: string;
+      endDate?: string;
       planVersion: number;
-      totalVisits: number;
+      totalVisits?: number;
+      requireConfigured?: boolean;
+      occurrenceIds?: string[];
+      pricePaid?: string;
+      paymentMethod?: string;
+      paymentReference?: string;
+      notes?: string;
       reason: string;
     },
   ) {
@@ -248,6 +410,30 @@ export class MembershipsService {
             'VERSION_CONFLICT',
             'This membership changed. Refresh before editing.',
           );
+        if (
+          before.programTypeSnapshot &&
+          input.totalVisits !== before.totalVisits
+        )
+          conflict(
+            'PROGRAM_ALLOWANCE_FIXED',
+            'Enrollment allowance cannot be changed.',
+          );
+        const selectedOutside = await tx.enrollmentOccurrence.count({
+          where: {
+            membershipId: id,
+            session: {
+              OR: [
+                { meetupDate: { lt: period.startDate } },
+                { meetupDate: { gt: period.endDate } },
+              ],
+            },
+          },
+        });
+        if (selectedOutside)
+          conflict(
+            'DATES_OUTSIDE_VALIDITY',
+            'Validity must include the selected attendance dates.',
+          );
         if (input.totalVisits < before.usedVisits)
           conflict(
             'QUOTA_BELOW_USED',
@@ -278,7 +464,7 @@ export class MembershipsService {
             version: { increment: 1 },
             updatedAt: new Date(),
           },
-          include,
+          include: includeFor(actor),
         });
         await audit(
           tx,
@@ -312,7 +498,7 @@ export class MembershipsService {
         await tx.$queryRaw`SELECT id FROM memberships WHERE id=${id} FOR UPDATE`;
         const before = await tx.membership.findUnique({
           where: { id },
-          include,
+          include: includeFor(actor),
         });
         if (!before) throw new NotFoundException();
         if (before.cancelledAt) return view(before);
@@ -329,7 +515,7 @@ export class MembershipsService {
             version: { increment: 1 },
             updatedAt: new Date(),
           },
-          include,
+          include: includeFor(actor),
         });
         await audit(
           tx,

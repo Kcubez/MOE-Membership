@@ -4,9 +4,14 @@ import { assertWrite, audit, type Actor } from '../common/domain/access.js';
 import { conflict } from '../common/domain/rules.js';
 export type PlanInput = {
   name: string;
-  description: string;
-  benefits: string;
+  description?: string;
+  benefits?: string;
   reason: string;
+  categoryId?: string;
+  programType?: string;
+  eligibleCount?: number;
+  price?: string;
+  status?: string;
 };
 @Injectable()
 export class PlansService {
@@ -17,16 +22,25 @@ export class PlansService {
     search?: string;
     archived?: boolean;
     trash?: 'true';
+    status?: string;
+    programType?: string;
+    configured?: 'true';
   }) {
     const items = await this.db.client.plan.findMany({
       where: {
         trashedAt: query.trash ? { not: null } : null,
+        ...(query.status ? { status: query.status } : {}),
+        ...(query.programType ? { programType: query.programType } : {}),
+        ...(query.configured
+          ? { eligibleCount: { not: null }, category: { active: true } }
+          : {}),
         ...(query.search
           ? { name: { contains: query.search, mode: 'insensitive' as const } }
           : {}),
         ...(query.archived !== undefined ? { archived: query.archived } : {}),
       },
       include: {
+        category: true,
         _count: { select: { memberships: true, meetupSessions: true } },
       },
       orderBy: { id: 'asc' },
@@ -43,6 +57,7 @@ export class PlansService {
     const plan = await this.db.client.plan.findUnique({
       where: { id },
       include: {
+        category: true,
         _count: { select: { memberships: true, meetupSessions: true } },
       },
     });
@@ -52,8 +67,29 @@ export class PlansService {
   async create(actor: Actor, input: PlanInput) {
     return this.db.client.$transaction(async (tx) => {
       const admin = await assertWrite(tx, actor);
+      if (input.categoryId) {
+        await tx.$queryRaw`SELECT id FROM categories WHERE id=${input.categoryId} FOR UPDATE`;
+        const category = await tx.category.findUnique({
+          where: { id: input.categoryId },
+        });
+        if (!category?.active)
+          conflict('CATEGORY_UNAVAILABLE', 'Choose an active category.');
+      }
+      if (
+        input.categoryId &&
+        (await tx.plan.count({
+          where: { name: { equals: input.name, mode: 'insensitive' } },
+        }))
+      )
+        conflict('PROGRAM_NAME_EXISTS', 'Program name already exists.');
       const { reason, ...data } = input;
-      const plan = await tx.plan.create({ data });
+      const plan = await tx.plan.create({
+        data: {
+          ...data,
+          description: data.description ?? '',
+          benefits: data.benefits ?? '',
+        },
+      });
       await audit(
         tx,
         admin,
@@ -84,6 +120,24 @@ export class PlansService {
           'VERSION_CONFLICT',
           'This plan changed. Refresh before editing.',
         );
+      if (input.categoryId) {
+        await tx.$queryRaw`SELECT id FROM categories WHERE id=${input.categoryId} FOR UPDATE`;
+        const category = await tx.category.findUnique({
+          where: { id: input.categoryId },
+        });
+        if (!category?.active)
+          conflict('CATEGORY_UNAVAILABLE', 'Choose an active category.');
+      }
+      if (
+        (input.categoryId || before.eligibleCount) &&
+        (await tx.plan.count({
+          where: {
+            id: { not: id },
+            name: { equals: input.name, mode: 'insensitive' },
+          },
+        }))
+      )
+        conflict('PROGRAM_NAME_EXISTS', 'Program name already exists.');
       const { reason, version: _version, ...data } = input;
       void _version;
       const after = await tx.plan.update({

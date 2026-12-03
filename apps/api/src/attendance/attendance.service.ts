@@ -1,3 +1,7 @@
+import {
+  eventScope,
+  assertEventAccess,
+} from '../common/domain/event-access.js';
 import { retryable } from './transaction.js';
 import {
   Injectable,
@@ -119,6 +123,7 @@ export class AttendanceService {
             const visible = await tx.meetupSession.findFirst({
               where: {
                 id,
+                ...eventScope(actor),
               },
               select: { id: true },
             });
@@ -183,6 +188,7 @@ export class AttendanceService {
               include: { plan: { select: { id: true, name: true } } },
             });
             if (!meetup) throw new NotFoundException();
+            await assertEventAccess(tx, scanner, id);
             const previous = await tx.checkInOperation.findUnique({
               where: {
                 actorId_requestId: {
@@ -259,6 +265,37 @@ export class AttendanceService {
                 'NO_ELIGIBLE_MEMBERSHIP',
                 'No eligible membership for this session.',
               );
+            if (current.programTypeSnapshot) {
+              const selected = await tx.enrollmentOccurrence.findUnique({
+                where: {
+                  membershipId_sessionId: {
+                    membershipId: term.id,
+                    sessionId: id,
+                  },
+                },
+              });
+              if (
+                current.programTypeSnapshot !== 'Training and Event' ||
+                !selected
+              )
+                conflict(
+                  'DATE_NOT_ENROLLED',
+                  'This date is not selected for this enrollment.',
+                );
+              const sameDay = await tx.attendance.findFirst({
+                where: {
+                  membershipId: term.id,
+                  attendanceDay: date,
+                  cancelledAt: null,
+                  sessionId: { not: id },
+                },
+              });
+              if (sameDay)
+                conflict(
+                  'DAY_ALREADY_USED',
+                  'Attendance is already recorded for this day.',
+                );
+            }
             const old = await tx.attendance.findFirst({
               where: {
                 membershipId: term.id,
@@ -271,6 +308,21 @@ export class AttendanceService {
                 'VISITS_EXHAUSTED',
                 'No visits remain for this membership.',
               );
+            if (!old && meetup.trainingEventId) {
+              const event = await tx.trainingEvent.findUniqueOrThrow({
+                where: { id: meetup.trainingEventId },
+              });
+              if (
+                event.capacity !== null &&
+                (await tx.attendance.count({
+                  where: { sessionId: id, cancelledAt: null },
+                })) >= event.capacity
+              )
+                conflict(
+                  'EVENT_FULL',
+                  'This date has reached its attendee capacity.',
+                );
+            }
             const attendance =
               old ||
               (await tx.attendance.create({

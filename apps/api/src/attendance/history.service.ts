@@ -1,3 +1,4 @@
+import { eventScope } from '../common/domain/event-access.js';
 import {
   Injectable,
   Inject,
@@ -78,6 +79,9 @@ export class HistoryService {
           }
         : {}),
       AND: [
+        ...(!own && actor.role === 'admin'
+          ? [{ session: eventScope(actor) }]
+          : []),
         ...(after
           ? [
               {

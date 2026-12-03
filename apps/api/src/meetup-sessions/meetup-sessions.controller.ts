@@ -53,6 +53,7 @@ export class MeetupSessionsController {
       pageQuery
         .extend({
           planId: id.optional(),
+          legacy: z.literal('true').optional(),
           open: z
             .enum(['true', 'false'])
             .optional()

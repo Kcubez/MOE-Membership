@@ -1,3 +1,4 @@
+import { ProgramFields } from './DomainForms';
 import { Select } from './Select';
 import { Spinner } from './Shared';
 import { BusyLabel } from './Shared';
@@ -93,7 +94,7 @@ export function Plans({
             {t(
               trash
                 ? 'Restore or permanently delete programs moved to Trash.'
-                : 'Manage programs. Set visits and dates separately for each member at purchase.',
+                : 'Manage program categories, eligibility and pricing.',
             )}
           </p>
         </div>
@@ -197,6 +198,16 @@ export function Plans({
                     </span>
                   </div>
                   <h2>{plan.name}</h2>
+                  <p>
+                    {plan.category?.name || 'Category not configured'} ·{' '}
+                    {plan.programType}
+                  </p>
+                  <p>
+                    {plan.eligibleCount === null
+                      ? 'Configure eligible count before use'
+                      : `${plan.eligibleCount} eligible days`}{' '}
+                    · {plan.price} · {plan.status}
+                  </p>
                   <p className="c-plan-description">
                     {plan.description || '—'}
                   </p>
@@ -204,7 +215,7 @@ export function Plans({
                     <p className="c-plan-benefits">{plan.benefits}</p>
                   )}
                   <small>
-                    {plan._count?.memberships ?? 0} {t('assigned memberships')}
+                    {plan._count?.memberships ?? 0} {t('enrollments')}
                   </small>
                   <div className="c-plan-actions">
                     {plan.trashedAt ? (
@@ -394,7 +405,12 @@ function PlanDialog({
         const body = {
           name: String(form.get('name') || '').trim(),
           description: String(form.get('description') || '').trim(),
-          benefits: String(form.get('benefits') || '').trim(),
+          benefits: plan?.benefits || '',
+          categoryId: String(form.get('categoryId') || ''),
+          programType: String(form.get('programType') || ''),
+          eligibleCount: Number(form.get('eligibleCount')),
+          price: String(form.get('price') || ''),
+          status: String(form.get('status') || ''),
           reason,
         };
         if (action.kind === 'edit')
@@ -426,7 +442,7 @@ function PlanDialog({
                 'Archiving stops new assignments and renewals. Existing memberships and history are retained.',
               )
             : t(
-                'Programs contain descriptions and benefits. Set visits and dates when purchasing a membership.',
+                'Define the category, type, eligible count and price. Validity dates belong to enrollments.',
               )}
       </p>
       <form className="c-form" onSubmit={submit}>
@@ -438,26 +454,19 @@ function PlanDialog({
                 name="name"
                 required
                 autoFocus
-                maxLength={120}
+                minLength={2}
+                maxLength={100}
                 defaultValue={plan?.name}
               />
             </label>
+            <ProgramFields plan={plan} />
             <label>
               {t('Description')}
               <textarea
                 name="description"
-                maxLength={2000}
+                maxLength={500}
                 rows={2}
                 defaultValue={plan?.description}
-              />
-            </label>
-            <label>
-              {t('Benefits')}
-              <textarea
-                name="benefits"
-                maxLength={4000}
-                rows={3}
-                defaultValue={plan?.benefits}
               />
             </label>
           </>

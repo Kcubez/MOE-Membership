@@ -1,8 +1,9 @@
+import { Categories } from './Categories';
+import { TrainingEvents } from './TrainingEvents';
 import { memberSection } from './member-routes';
 import { Attendance } from './Attendance';
 import { Scanner } from './Scanner';
 import { Signup } from './Signup';
-import { Sessions } from './Sessions';
 import { Plans } from './Plans';
 import { Memberships } from './Memberships';
 import {
@@ -65,11 +66,12 @@ const MemberApp = lazy(() =>
 const pages: { key: string; label: string; icon: Icon; pending?: boolean }[] = [
   { key: 'overview', label: 'Overview', icon: DashboardIcon },
   { key: 'users', label: 'Users & admins', icon: PersonIcon },
+  { key: 'categories', label: 'Categories', icon: ReaderIcon },
   { key: 'plans', label: 'Programs', icon: ReaderIcon },
-  { key: 'memberships', label: 'Memberships', icon: IdCardIcon },
+  { key: 'memberships', label: 'Enrollments', icon: IdCardIcon },
   {
     key: 'sessions',
-    label: 'Meetup events',
+    label: 'Training events',
     icon: CalendarIcon,
   },
   { key: 'scanner', label: 'QR scanner', icon: Crosshair2Icon },
@@ -90,6 +92,8 @@ const pages: { key: string; label: string; icon: Icon; pending?: boolean }[] = [
 ];
 const aliases: Record<string, string> = {
   '/register': '/signup',
+  '/console/enrollments': '/console/memberships',
+  '/console/training-events': '/console/sessions',
   '/console/login': '/login',
   '/console/accounts': '/console/users',
   '/console/audit': '/console/audit-logs',
@@ -571,6 +575,11 @@ function Console({
               onNotice={(text) => setNotice({ text, success: true })}
               onSignedOut={signedOut}
             />
+          ) : current.key === 'categories' ? (
+            <Categories
+              onAuthError={authError}
+              onNotice={(text) => setNotice({ text, success: true })}
+            />
           ) : current.key === 'plans' || current.key === 'trash' ? (
             <Plans
               canAudit={user.role === 'super_admin'}
@@ -586,9 +595,8 @@ function Console({
               onNotice={(text) => setNotice({ text, success: true })}
             />
           ) : current.key === 'sessions' ? (
-            <Sessions
+            <TrainingEvents
               canAudit={user.role === 'super_admin'}
-              admin={isAdmin}
               onAuthError={authError}
               onNotice={(text) => setNotice({ text, success: true })}
             />

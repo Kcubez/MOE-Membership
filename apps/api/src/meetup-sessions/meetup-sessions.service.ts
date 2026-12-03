@@ -1,4 +1,8 @@
 import {
+  eventScope,
+  assertEventAccess,
+} from '../common/domain/event-access.js';
+import {
   Injectable,
   Inject,
   ForbiddenException,
@@ -10,6 +14,7 @@ import { assertWrite, audit, type Actor } from '../common/domain/access.js';
 import { conflict } from '../common/domain/rules.js';
 const select = {
   id: true,
+  trainingEventId: true,
   name: true,
   planId: true,
   meetupDate: true,
@@ -46,6 +51,7 @@ function snapshot(item: Item) {
   };
 }
 export type SessionQuery = {
+  legacy?: 'true';
   limit: number;
   cursor?: string;
   search?: string;
@@ -66,13 +72,13 @@ export type SessionCreate = {
 export class MeetupSessionsService {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
   private scope(actor: Actor): Prisma.MeetupSessionWhereInput {
-    if (['super_admin', 'admin'].includes(actor.role)) return {};
-    throw new ForbiddenException();
+    return eventScope(actor);
   }
   async list(actor: Actor, query: SessionQuery) {
     const items = await this.db.client.meetupSession.findMany({
       where: {
         ...this.scope(actor),
+        ...(query.legacy ? { trainingEventId: null } : {}),
         ...(query.search
           ? {
               OR: [
@@ -159,9 +165,19 @@ export class MeetupSessionsService {
     return this.db.client.$transaction(
       async (tx) => {
         const admin = await this.lockStaff(tx, actor, input.staffIds);
+        if (admin.role === 'admin' && !input.staffIds.includes(admin.id))
+          conflict(
+            'ASSIGNMENT_REQUIRED',
+            'Include yourself in assigned admins.',
+          );
         await tx.$queryRaw`SELECT id FROM plans WHERE id=${input.planId} FOR UPDATE`;
         const plan = await tx.plan.findUnique({ where: { id: input.planId } });
         if (!plan) throw new NotFoundException();
+        if (plan.eligibleCount !== null)
+          conflict(
+            'USE_TRAINING_EVENT',
+            'Create a training event with all required dates.',
+          );
         if (plan.archived || plan.trashedAt)
           conflict(
             'PLAN_ARCHIVED',
@@ -208,6 +224,12 @@ export class MeetupSessionsService {
           select,
         });
         if (!before) throw new NotFoundException();
+        await assertEventAccess(tx, admin, id);
+        if (before.trainingEventId)
+          conflict(
+            'USE_TRAINING_EVENT',
+            'Manage this occurrence through its training event.',
+          );
         if (before.version !== input.version)
           conflict(
             'VERSION_CONFLICT',
@@ -246,12 +268,23 @@ export class MeetupSessionsService {
     return this.db.client.$transaction(
       async (tx) => {
         const admin = await this.lockStaff(tx, actor, input.staffIds);
+        if (admin.role === 'admin' && !input.staffIds.includes(admin.id))
+          conflict(
+            'ASSIGNMENT_REQUIRED',
+            'Include yourself in assigned admins.',
+          );
         await tx.$queryRaw`SELECT id FROM meetup_sessions WHERE id=${id} FOR UPDATE`;
         const before = await tx.meetupSession.findUnique({
           where: { id },
           select,
         });
         if (!before) throw new NotFoundException();
+        await assertEventAccess(tx, admin, id);
+        if (before.trainingEventId)
+          conflict(
+            'USE_TRAINING_EVENT',
+            'Manage this occurrence through its training event.',
+          );
         if (before.version !== input.version)
           conflict(
             'VERSION_CONFLICT',

@@ -58,7 +58,7 @@ export function AuditDialog({
   onClose,
   onAuthError,
 }: {
-  kind: 'plans' | 'memberships' | 'sessions';
+  kind: 'plans' | 'memberships' | 'sessions' | 'training-events';
   id: string;
   onClose: () => void;
   onAuthError: CatalogProps['onAuthError'];

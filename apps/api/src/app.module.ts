@@ -1,3 +1,4 @@
+import { ProgramsModule } from './programs/programs.module.js';
 import { TelegramModule } from './telegram/telegram.module.js';
 import { AttendanceModule } from './attendance/attendance.module.js';
 import { QrModule } from './qr/qr.module.js';
@@ -12,6 +13,7 @@ import { MembersModule } from './members/members.module.js';
 @Module({
   imports: [
     AuthModule,
+    ProgramsModule,
     TelegramModule,
     AttendanceModule,
     QrModule,

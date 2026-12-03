@@ -1,3 +1,4 @@
+import { EnrollmentDialog } from './DomainForms';
 import { Select } from './Select';
 import { Spinner } from './Shared';
 import { BusyLabel } from './Shared';
@@ -72,7 +73,7 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
       <div className="c-page-heading">
         <div>
           <p className="c-eyebrow">MOE MEMBERSHIP SYSTEM</p>
-          <h1>{t('Memberships')}</h1>
+          <h1>{t('Enrollments')}</h1>
           <p>
             {t(
               'Individual terms, explicit dates and independent visit balances.',
@@ -84,7 +85,7 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
           onClick={() => setAction({ kind: 'assign' })}
         >
           <PlusIcon />
-          {t('Purchase')}
+          {t('Create enrollment')}
         </button>
       </div>
       <section className="c-panel c-membership-directory">
@@ -99,7 +100,7 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
           >
             <MagnifyingGlassIcon />
             <input
-              aria-label={t('Search memberships')}
+              aria-label={t('Search enrollments')}
               placeholder={t('Search by member, phone or program')}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -108,7 +109,7 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
           </form>
           <div className="c-filters">
             <Select
-              aria-label={t('Membership status')}
+              aria-label={t('Enrollment status')}
               value={status}
               onValueChange={(value) => {
                 setStatus(value);
@@ -149,7 +150,7 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
         ) : !data?.items.length ? (
           <div className="c-empty">
             <IdCardIcon />
-            <h2>{t('No memberships found')}</h2>
+            <h2>{t('No enrollments found')}</h2>
             <p>
               {t(
                 'Assign an available program to an existing account with explicit dates.',
@@ -159,7 +160,7 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
               className="c-button secondary"
               onClick={() => setAction({ kind: 'assign' })}
             >
-              {t('Purchase')}
+              {t('Create enrollment')}
             </button>
           </div>
         ) : (
@@ -196,6 +197,11 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
                       </td>
                       <td>
                         <strong>{item.plan.name}</strong>
+                        {item.attendanceDates?.length > 0 && (
+                          <small>
+                            {item.attendanceDates.map((d) => d.date).join(', ')}
+                          </small>
+                        )}
                         {item.renewedFromId && (
                           <small className="c-renewal-label">
                             {t('Renewed term')}
@@ -232,21 +238,23 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
                             className="c-button secondary small"
                             disabled={item.status === 'Cancelled'}
                             aria-label={`Edit membership for ${item.user.name}`}
-                            title={t('Edit membership')}
+                            title={t('Edit enrollment')}
                             onClick={() => setAction({ kind: 'edit', item })}
                           >
                             <Pencil1Icon />
-                            {t('Edit membership')}
+                            {t('Edit enrollment')}
                           </button>
                           <button
                             className="c-button secondary small"
-                            disabled={item.plan.archived}
+                            disabled={
+                              item.plan.archived || !item.plan.eligibleCount
+                            }
                             aria-label={`Renew membership for ${item.user.name}`}
-                            title={t('Renew membership')}
+                            title={t('Renew enrollment')}
                             onClick={() => setAction({ kind: 'renew', item })}
                           >
                             <ResetIcon />
-                            {t('Renew membership')}
+                            {t('Renew enrollment')}
                           </button>
                           {canAudit && (
                             <button
@@ -263,11 +271,11 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
                             className="c-button secondary small"
                             disabled={item.status === 'Cancelled'}
                             aria-label={`Cancel membership for ${item.user.name}`}
-                            title={t('Cancel membership')}
+                            title={t('Cancel enrollment')}
                             onClick={() => setAction({ kind: 'cancel', item })}
                           >
                             <CrossCircledIcon />
-                            {t('Cancel membership')}
+                            {t('Cancel enrollment')}
                           </button>
                         </div>
                       </td>
@@ -303,6 +311,18 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
           id={action.item.id}
           onClose={() => setAction(undefined)}
           onAuthError={onAuthError}
+        />
+      ) : action?.kind === 'assign' || action?.kind === 'renew' ? (
+        <EnrollmentDialog
+          item={action.kind === 'renew' ? action.item : undefined}
+          onClose={() => setAction(undefined)}
+          onAuthError={onAuthError}
+          onNotice={onNotice}
+          onDone={(message) => {
+            setAction(undefined);
+            setRevision((n) => n + 1);
+            onNotice(message);
+          }}
         />
       ) : (
         action && (
@@ -516,12 +536,12 @@ function MembershipDialog({
   }
   const title =
     action.kind === 'assign'
-      ? 'Purchase'
+      ? 'Create enrollment'
       : action.kind === 'edit'
-        ? 'Edit membership'
+        ? 'Edit enrollment'
         : action.kind === 'renew'
-          ? 'Renew membership'
-          : 'Cancel membership';
+          ? 'Renew enrollment'
+          : 'Cancel enrollment';
   return (
     <Dialog title={t(title)} onClose={onClose} busy={busy}>
       <p className="c-subtitle">
@@ -638,9 +658,10 @@ function MembershipDialog({
               </label>
             </div>
             <label>
-              {t('Total visits')}
+              {t('Eligible count')}
               <input
                 name="visits"
+                readOnly={action.kind === 'edit'}
                 type="number"
                 required
                 step={1}
@@ -650,7 +671,7 @@ function MembershipDialog({
               />
               <small>
                 {action.kind === 'edit' ? item!.usedVisits : 0}{' '}
-                {t('visits already used. Total cannot be lower than this.')}
+                {t('days already used. The enrollment allowance is fixed.')}
               </small>
             </label>
           </>

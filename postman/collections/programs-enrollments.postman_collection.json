@@ -1,0 +1,156 @@
+{
+  "info": {
+    "name": "Categories, Programs, Training Events & Enrollments",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Create category",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "X-MOE-Client",
+            "value": "mobile"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/admin/categories",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Founder Club\",\n  \"description\": \"Community programs\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Request succeeds\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON response\", () => pm.expect(pm.response.json()).to.be.an(\"object\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create program",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "X-MOE-Client",
+            "value": "mobile"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/admin/programs",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Founder Training\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"programType\": \"Training and Event\",\n  \"eligibleCount\": 3,\n  \"price\": \"100.00\",\n  \"status\": \"Active\",\n  \"description\": \"Training program\",\n  \"reason\": \"Create program\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Request succeeds\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON response\", () => pm.expect(pm.response.json()).to.be.an(\"object\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create training event",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "X-MOE-Client",
+            "value": "mobile"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/admin/training-events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Founder Training Dates\",\n  \"planId\": \"{{planId}}\",\n  \"planVersion\": 1,\n  \"eventType\": \"Offline\",\n  \"venue\": \"MOE\",\n  \"capacity\": 30,\n  \"status\": \"Scheduled\",\n  \"staffIds\": [\n    \"{{adminId}}\"\n  ],\n  \"dates\": [\n    \"{{date1}}\",\n    \"{{date2}}\",\n    \"{{date3}}\"\n  ],\n  \"reason\": \"Schedule training\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Request succeeds\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON response\", () => pm.expect(pm.response.json()).to.be.an(\"object\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create enrollment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "X-MOE-Client",
+            "value": "mobile"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/admin/enrollments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{memberId}}\",\n  \"planId\": \"{{planId}}\",\n  \"planVersion\": 1,\n  \"occurrenceIds\": [\n    \"{{occurrenceId}}\"\n  ],\n  \"paymentMethod\": \"Transfer\",\n  \"paymentReference\": \"Manual reference\",\n  \"reason\": \"Enroll member\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Request succeeds\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON response\", () => pm.expect(pm.response.json()).to.be.an(\"object\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

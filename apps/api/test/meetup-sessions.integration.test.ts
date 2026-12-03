@@ -147,13 +147,13 @@ test(
       }).expect(200);
       assert.equal((await get('/sessions').expect(200)).body.items.length, 2);
       const assigned = (await get('/sessions', staffToken).expect(200)).body;
-      assert.equal(assigned.items.length, 2);
+      assert.equal(assigned.items.length, 1);
       assert.ok(Array.isArray(assigned.items[0].staff));
       assert.equal(
         (await get('/sessions', otherToken).expect(200)).body.items.length,
-        2,
+        0,
       );
-      await get('/sessions/' + session.id, otherToken).expect(200);
+      await get('/sessions/' + session.id, otherToken).expect(404);
       const staffDetail = (
         await get('/sessions/' + session.id, staffToken).expect(200)
       ).body;
@@ -210,10 +210,10 @@ test(
         version: 2,
         reason: 'Hand over meetup',
       }).expect(200);
-      await get('/sessions/' + session.id, staffToken).expect(200);
+      await get('/sessions/' + session.id, staffToken).expect(404);
       assert.equal(
         (await get('/sessions', staffToken).expect(200)).body.items.length,
-        2,
+        0,
       );
       await get('/sessions/' + session.id, otherToken).expect(200);
       const race = await Promise.all([

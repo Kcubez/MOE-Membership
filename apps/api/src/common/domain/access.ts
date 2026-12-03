@@ -34,7 +34,13 @@ export async function audit(
   tx: Prisma.TransactionClient,
   actor: { id: string; name: string },
   entityType:
-    'Plan' | 'Membership' | 'MeetupSession' | 'MemberQr' | 'Attendance',
+    | 'Plan'
+    | 'Membership'
+    | 'MeetupSession'
+    | 'MemberQr'
+    | 'Attendance'
+    | 'Category'
+    | 'TrainingEvent',
   entityId: string,
   action: string,
   reason: string,

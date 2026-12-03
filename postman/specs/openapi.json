@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "MOE Shared API",
-    "version": "0.11.1",
-    "description": "Shared React and Flutter API. Member phone/password and console email/password authentication; profiles, personal QR, memberships, sessions, check-ins, attendance history and Admin corrections. Native clients use X-MOE-Client: mobile and Bearer sessions; browser clients use trusted-origin HttpOnly cookies. Reports/export remain pending.\n\n2026-11-24: roles are super_admin, admin, member. Previous admin migrates to super_admin; staff migrates to admin. Console roles use email. Admin has all operational access except audit reads and reports/export (not yet implemented). Legacy plans/sessions/staff paths and field keys are retained. Programs have no totalVisits; membership purchase and renewal require totalVisits."
+    "version": "0.12.0",
+    "description": "Shared React/Flutter API. Members sign in with phone/password; Super Admin/Admin with email/password. Native clients use X-MOE-Client: mobile and bearer sessions; browsers use trusted-origin HttpOnly cookies. December 2026 adds categories, program-defined attendance-day allowances/pricing, multi-date training events and enrollments selecting individual occurrence dates. Membership/Advisor enrollments need no events. Enrollment allowances are immutable snapshots. Admin sees/operates assigned event occurrences only; Super Admin sees all and alone reads audit. Legacy plans/memberships/sessions paths and stored history remain compatible; unconfigured legacy programs require reviewed setup for new program/enrollment endpoints. Reports/export and online payment processing are not implemented."
   },
   "servers": [
     {
@@ -1271,6 +1271,30 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": ["Active", "Inactive"]
+            }
+          },
+          {
+            "in": "query",
+            "name": "programType",
+            "schema": {
+              "type": "string",
+              "enum": ["Training and Event", "Membership", "Advisor"]
+            }
+          },
+          {
+            "in": "query",
+            "name": "configured",
+            "schema": {
+              "type": "string",
+              "enum": ["true"]
             }
           }
         ]
@@ -2983,7 +3007,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Admin manages Events. Admins can manage and scan all events; assignments are optional metadata. Members are denied. Dates are explicit YYYY-MM-DD in Asia/Yangon. Creation rejects archived programs and assignments require enabled staff accounts. State/roster writes require current version and a reason; stale versions return VERSION_CONFLICT. No scan or attendance side effects. Name, program and meetup date remain immutable in this increment.",
+        "description": "Admin manages Events. Admins can manage and scan all events; assignments are optional metadata. Members are denied. Dates are explicit YYYY-MM-DD in Asia/Yangon. Creation rejects archived programs and assignments require enabled staff accounts. State/roster writes require current version and a reason; stale versions return VERSION_CONFLICT. No scan or attendance side effects. Name, program and meetup date remain immutable in this increment. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "responses": {
           "200": {
             "description": "Success",
@@ -3116,6 +3140,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "legacy",
+            "schema": {
+              "type": "string",
+              "enum": ["true"]
+            },
+            "description": "Only preserved single-date legacy events."
           }
         ]
       }
@@ -3132,7 +3165,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Admin manages sessions. Admins can manage and scan all events; assignments are optional metadata. Members are denied. Dates are explicit YYYY-MM-DD in Asia/Yangon. Creation rejects archived plans and assignments require enabled staff accounts. State/roster writes require current version and a reason; stale versions return VERSION_CONFLICT. No scan or attendance side effects. Name, plan and meetup date remain immutable in this increment.",
+        "description": "Admin manages sessions. Admins can manage and scan all events; assignments are optional metadata. Members are denied. Dates are explicit YYYY-MM-DD in Asia/Yangon. Creation rejects archived plans and assignments require enabled staff accounts. State/roster writes require current version and a reason; stale versions return VERSION_CONFLICT. No scan or attendance side effects. Name, plan and meetup date remain immutable in this increment. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "responses": {
           "200": {
             "description": "Success",
@@ -3229,7 +3262,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Admin manages Events. Admins can manage and scan all events; assignments are optional metadata. Members are denied. Dates are explicit YYYY-MM-DD in Asia/Yangon. Creation rejects archived programs and assignments require enabled staff accounts. State/roster writes require current version and a reason; stale versions return VERSION_CONFLICT. No scan or attendance side effects. Name, program and meetup date remain immutable in this increment.",
+        "description": "Admin manages Events. Admins can manage and scan all events; assignments are optional metadata. Members are denied. Dates are explicit YYYY-MM-DD in Asia/Yangon. Creation rejects archived programs and assignments require enabled staff accounts. State/roster writes require current version and a reason; stale versions return VERSION_CONFLICT. No scan or attendance side effects. Name, program and meetup date remain immutable in this increment. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "responses": {
           "200": {
             "description": "Success",
@@ -3326,7 +3359,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Admin manages Events. Admins can manage and scan all events; assignments are optional metadata. Members are denied. Dates are explicit YYYY-MM-DD in Asia/Yangon. Creation rejects archived programs and assignments require enabled staff accounts. State/roster writes require current version and a reason; stale versions return VERSION_CONFLICT. No scan or attendance side effects. Name, program and meetup date remain immutable in this increment.",
+        "description": "Admin manages Events. Admins can manage and scan all events; assignments are optional metadata. Members are denied. Dates are explicit YYYY-MM-DD in Asia/Yangon. Creation rejects archived programs and assignments require enabled staff accounts. State/roster writes require current version and a reason; stale versions return VERSION_CONFLICT. No scan or attendance side effects. Name, program and meetup date remain immutable in this increment. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "responses": {
           "200": {
             "description": "Success",
@@ -3433,7 +3466,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Admin manages Events. Admins can manage and scan all events; assignments are optional metadata. Members are denied. Dates are explicit YYYY-MM-DD in Asia/Yangon. Creation rejects archived programs and assignments require enabled staff accounts. State/roster writes require current version and a reason; stale versions return VERSION_CONFLICT. No scan or attendance side effects. Name, program and meetup date remain immutable in this increment.",
+        "description": "Admin manages Events. Admins can manage and scan all events; assignments are optional metadata. Members are denied. Dates are explicit YYYY-MM-DD in Asia/Yangon. Creation rejects archived programs and assignments require enabled staff accounts. State/roster writes require current version and a reason; stale versions return VERSION_CONFLICT. No scan or attendance side effects. Name, program and meetup date remain immutable in this increment. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "responses": {
           "200": {
             "description": "Success",
@@ -3540,7 +3573,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Super Admin only. Admin and Member accounts receive 403. Audit records remain retained for all writes.",
+        "description": "Super Admin only. Admin and Member accounts receive 403. Audit records remain retained for all writes. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "responses": {
           "200": {
             "description": "Success",
@@ -4060,7 +4093,7 @@
             }
           }
         ],
-        "description": "Admin or Super Admin only. Requires open session on its Yangon meetup date. Current QR/account/membership/quota are checked transactionally. Repeat scans consume once. Preserve requestId and exact payload on ambiguous network retries; no automatic new operation. Replays require current authorization and QR but may recover committed results after session closes. Failures disclose no member identity. No backfill/cancellation endpoint in this increment.",
+        "description": "Admin or Super Admin only. Requires open session on its Yangon meetup date. Current QR/account/membership/quota are checked transactionally. Repeat scans consume once. Preserve requestId and exact payload on ambiguous network retries; no automatic new operation. Replays require current authorization and QR but may recover committed results after session closes. Failures disclose no member identity. No backfill/cancellation endpoint in this increment. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4149,7 +4182,7 @@
       "get": {
         "operationId": "listStaffAttendance",
         "summary": "Read attendance for assigned sessions",
-        "description": "Staff only. Results are scoped to current session assignments, including closed or past sessions.",
+        "description": "Staff only. Results are scoped to current session assignments, including closed or past sessions. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "parameters": [
           {
             "name": "limit",
@@ -4286,7 +4319,7 @@
       "get": {
         "operationId": "listAttendance",
         "summary": "Admin attendance history",
-        "description": "Newest occurrence first, stable id tie-break. Inclusive from/to filter the session meetup date (Asia/Yangon). No credentials, phone numbers or QR payloads. Unknown query fields rejected. Admin only on admin route; member route always scopes to authenticated account. Read-only snapshot; no visit changes.",
+        "description": "Newest occurrence first, stable id tie-break. Inclusive from/to filter the session meetup date (Asia/Yangon). No credentials, phone numbers or QR payloads. Unknown query fields rejected. Admin only on admin route; member route always scopes to authenticated account. Read-only snapshot; no visit changes. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "parameters": [
           {
             "name": "limit",
@@ -4423,7 +4456,7 @@
       "get": {
         "operationId": "getOwnAttendance",
         "summary": "Own attendance history",
-        "description": "Newest occurrence first, stable id tie-break. Inclusive from/to filter the session meetup date (Asia/Yangon). No credentials, phone numbers or QR payloads. Unknown query fields rejected. Admin only on admin route; member route always scopes to authenticated account. Read-only snapshot; no visit changes.",
+        "description": "Newest occurrence first, stable id tie-break. Inclusive from/to filter the session meetup date (Asia/Yangon). No credentials, phone numbers or QR payloads. Unknown query fields rejected. Admin only on admin route; member route always scopes to authenticated account. Read-only snapshot; no visit changes. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "parameters": [
           {
             "name": "limit",
@@ -4553,7 +4586,7 @@
       "post": {
         "operationId": "backfillAttendance",
         "summary": "Admin records historical attendance",
-        "description": "Super Admin and Admin. Historical Event date must be before today in Asia/Yangon, and match occurredAt. Open or closed Event allowed. No QR required. Target account must currently be enabled; a noncancelled membership must cover the historical date and have current available quota. A term expired today remains eligible if it covered that date. Atomic attendance, quota, operation record and reasoned audit. Exact retries use the same requestId and normalized input; replay returns original result and never recreates cancelled attendance. Idempotency keys share the live-scan namespace per actor. Different deliberate requests for existing effective attendance return ALREADY_CHECKED_IN and original time. Failed checks disclose no identity.",
+        "description": "Super Admin and Admin. Historical Event date must be before today in Asia/Yangon, and match occurredAt. Open or closed Event allowed. No QR required. Target account must currently be enabled; a noncancelled membership must cover the historical date and have current available quota. A term expired today remains eligible if it covered that date. Atomic attendance, quota, operation record and reasoned audit. Exact retries use the same requestId and normalized input; replay returns original result and never recreates cancelled attendance. Idempotency keys share the live-scan namespace per actor. Different deliberate requests for existing effective attendance return ALREADY_CHECKED_IN and original time. Failed checks disclose no identity. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "security": [
           {
             "sessionCookie": []
@@ -4620,7 +4653,7 @@
       "post": {
         "operationId": "cancelAttendance",
         "summary": "Admin cancels attendance and restores one visit",
-        "description": "Reason required. Naturally idempotent for the immutable attendance ID; no requestId needed. First cancellation atomically refunds the original membership once and writes an audit. Retries/concurrent duplicates return ALREADY_CANCELLED with original reason/actor/time, never overwrite it or refund again. Balances are current locked snapshots, not original cached balances. Corrections are allowed for disabled targets, expired/cancelled memberships and closed sessions. Does not extend/reopen a membership or change a replacement term. History/facts retained. Old scan/backfill operations remain cancelled; only a new eligible operation can deliberately check in again.",
+        "description": "Reason required. Naturally idempotent for the immutable attendance ID; no requestId needed. First cancellation atomically refunds the original membership once and writes an audit. Retries/concurrent duplicates return ALREADY_CANCELLED with original reason/actor/time, never overwrite it or refund again. Balances are current locked snapshots, not original cached balances. Corrections are allowed for disabled targets, expired/cancelled memberships and closed sessions. Does not extend/reopen a membership or change a replacement term. History/facts retained. Old scan/backfill operations remain cancelled; only a new eligible operation can deliberately check in again. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
         "security": [
           {
             "sessionCookie": []
@@ -4687,6 +4720,2857 @@
             "description": "Unconfirmed outcome; retry same attendance ID/reason"
           }
         }
+      }
+    },
+    "/api/v1/admin/programs": {
+      "get": {
+        "summary": "List programs",
+        "operationId": "getApiV1AdminPlansDecemberPrograms",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Plan"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": ["string", "null"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "trash",
+            "schema": {
+              "type": "string",
+              "enum": ["true"]
+            },
+            "description": "List only trashed plans. Omit to exclude Trash."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": ["Active", "Inactive"]
+            }
+          },
+          {
+            "in": "query",
+            "name": "programType",
+            "schema": {
+              "type": "string",
+              "enum": ["Training and Event", "Membership", "Advisor"]
+            }
+          },
+          {
+            "in": "query",
+            "name": "configured",
+            "schema": {
+              "type": "string",
+              "enum": ["true"]
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create a dates-free program",
+        "operationId": "postApiV1AdminPlansDecemberPrograms",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/programs/{id}": {
+      "get": {
+        "summary": "Read program",
+        "operationId": "getApiV1AdminPlansIdDecemberPrograms",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Edit program without changing existing memberships",
+        "operationId": "patchApiV1AdminPlansIdDecemberPrograms",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "categoryId": {
+                    "type": "string"
+                  },
+                  "programType": {
+                    "type": "string",
+                    "enum": ["Training and Event", "Membership", "Advisor"]
+                  },
+                  "eligibleCount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99,
+                    "nullable": true
+                  },
+                  "price": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 999999999999.99,
+                        "multipleOf": 0.01
+                      }
+                    ],
+                    "description": "Stored as numeric(14,2); responses serialize decimal strings. No online payment processing."
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": ["Active", "Inactive"]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "benefits": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "Retained legacy field; omitted defaults to empty on creation."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "categoryId",
+                  "programType",
+                  "eligibleCount",
+                  "price",
+                  "status",
+                  "name",
+                  "reason",
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/programs/{id}/availability": {
+      "patch": {
+        "summary": "Archive or restore a program",
+        "operationId": "patchApiV1AdminPlansIdAvailabilityDecemberPrograms",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["archived", "version", "reason"],
+                "properties": {
+                  "archived": {
+                    "type": "boolean"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/programs/{id}/trash": {
+      "patch": {
+        "summary": "Move a program to Trash, restore it, or delete it permanently",
+        "operationId": "changePlanTrashDecemberPrograms",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["action", "version", "reason"],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": ["move", "restore", "delete"]
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Action completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin access required"
+          },
+          "404": {
+            "description": "Plan not found"
+          },
+          "409": {
+            "description": "VERSION_CONFLICT, INVALID_TRASH_STATE, or PLAN_IN_USE"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/programs/{id}/audit": {
+      "get": {
+        "summary": "Read program audit",
+        "operationId": "getApiV1AdminPlansIdAuditDecemberPrograms",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DomainAudit"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/enrollments": {
+      "get": {
+        "summary": "List memberships",
+        "operationId": "getApiV1AdminMembershipsDecemberEnrollments",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Membership"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": ["string", "null"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Purchase membership with explicit dates",
+        "operationId": "postApiV1AdminMembershipsDecemberEnrollments",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Membership"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrollmentInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/enrollments/{id}": {
+      "get": {
+        "summary": "Read membership",
+        "operationId": "getApiV1AdminMembershipsIdDecemberEnrollments",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Membership"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Edit membership dates and quota",
+        "operationId": "patchApiV1AdminMembershipsIdDecemberEnrollments",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Membership"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "startDate",
+                  "endDate",
+                  "totalVisits",
+                  "version",
+                  "reason"
+                ],
+                "properties": {
+                  "startDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "endDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "totalVisits": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/enrollments/{id}/renew": {
+      "post": {
+        "summary": "Create a new membership term without rollover",
+        "operationId": "postApiV1AdminMembershipsIdRenewDecemberEnrollments",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Membership"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "planVersion": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "occurrenceIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 99,
+                    "uniqueItems": true
+                  },
+                  "startDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "endDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "pricePaid": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 999999999999.99,
+                        "multipleOf": 0.01
+                      }
+                    ],
+                    "description": "Stored as numeric(14,2); responses serialize decimal strings. No online payment processing."
+                  },
+                  "paymentMethod": {
+                    "type": "string",
+                    "enum": ["Cash", "Card", "Transfer"]
+                  },
+                  "paymentReference": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": ["planVersion", "reason"],
+                "additionalProperties": false,
+                "description": "Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/enrollments/{id}/cancel": {
+      "post": {
+        "summary": "Cancel once preserving history",
+        "operationId": "postApiV1AdminMembershipsIdCancelDecemberEnrollments",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Membership"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["version", "reason"],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/enrollments/{id}/audit": {
+      "get": {
+        "summary": "Read membership audit",
+        "operationId": "getApiV1AdminMembershipsIdAuditDecemberEnrollments",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DomainAudit"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/members/me/enrollments": {
+      "get": {
+        "summary": "Read own memberships",
+        "operationId": "getApiV1MembersMeMembershipsDecemberEnrollments",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Membership"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": ["string", "null"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/members/me/enrollments/{id}": {
+      "get": {
+        "summary": "Read own membership details",
+        "operationId": "getApiV1MembersMeMembershipsIdDecemberEnrollments",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Membership"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/categories": {
+      "get": {
+        "summary": "List categories",
+        "operationId": "ListCategories",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Category"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "in": "query",
+            "name": "active",
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create category",
+        "operationId": "CreateCategory",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/categories/{id}": {
+      "patch": {
+        "summary": "Update category",
+        "operationId": "UpdateCategory",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["name", "version", "active"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/training-events": {
+      "get": {
+        "summary": "List assigned training events",
+        "operationId": "ListAssignedTrainingEvents",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TrainingEvent"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "in": "query",
+            "name": "planId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": " December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence."
+      },
+      "post": {
+        "summary": "Create training event",
+        "operationId": "CreateTrainingEvent",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingEventInput"
+              }
+            }
+          }
+        },
+        "description": " December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence."
+      }
+    },
+    "/api/v1/admin/training-events/{id}/state": {
+      "patch": {
+        "summary": "Change training event status",
+        "operationId": "ChangeTrainingEventStatus",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": ["Scheduled", "Open", "Closed"]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": ["version", "status", "reason"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": " December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence."
+      }
+    },
+    "/api/v1/admin/training-events/{id}/admins": {
+      "put": {
+        "summary": "Replace training event assigned admins",
+        "operationId": "ReplaceTrainingEventAdmins",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["staffIds", "version", "reason"],
+                "properties": {
+                  "staffIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "uniqueItems": true
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": " December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence."
+      }
+    },
+    "/api/v1/admin/training-events/{id}/audit": {
+      "get": {
+        "summary": "Training event change history (Super Admin only)",
+        "operationId": "TrainingEventAudit",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "Super Admin only. Admin and Member accounts receive 403. Audit records remain retained for all writes.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DomainAudit"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MEMBERSHIP_OVERLAP, PLAN_CHANGED, VERSION_CONFLICT, QUOTA_BELOW_USED, PLAN_ARCHIVED or INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     }
   },
@@ -5021,6 +7905,31 @@
                 "type": "integer"
               }
             }
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "programType": {
+            "type": "string",
+            "enum": ["Training and Event", "Membership", "Advisor"]
+          },
+          "eligibleCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "nullable": true
+          },
+          "price": {
+            "type": "string",
+            "description": "Decimal string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["Active", "Inactive"]
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category",
+            "nullable": true
           }
         }
       },
@@ -5111,8 +8020,54 @@
           },
           "renewedFromId": {
             "type": ["string", "null"]
+          },
+          "programTypeSnapshot": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurrenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "attendanceDates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": ["id", "name", "date"],
+              "additionalProperties": false
+            }
+          },
+          "pricePaid": {
+            "type": "string",
+            "nullable": true
+          },
+          "paymentMethod": {
+            "type": "string",
+            "nullable": true
+          },
+          "paymentReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string"
           }
-        }
+        },
+        "description": "Enrollment backed by legacy membership storage. totalVisits is an immutable program snapshot for new enrollments. Internal payment fields and notes are omitted from member-owned responses."
       },
       "DomainAudit": {
         "type": "object",
@@ -5690,6 +8645,336 @@
             }
           }
         }
+      },
+      "CategoryInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["id", "name", "description", "active", "version"],
+        "additionalProperties": false
+      },
+      "ProgramInput": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "programType": {
+            "type": "string",
+            "enum": ["Training and Event", "Membership", "Advisor"]
+          },
+          "eligibleCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "nullable": true
+          },
+          "price": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
+              },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 999999999999.99,
+                "multipleOf": 0.01
+              }
+            ],
+            "description": "Stored as numeric(14,2); responses serialize decimal strings. No online payment processing."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["Active", "Inactive"]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "benefits": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Retained legacy field; omitted defaults to empty on creation."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "categoryId",
+          "programType",
+          "eligibleCount",
+          "price",
+          "status",
+          "name",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "TrainingEventInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "planId": {
+            "type": "string"
+          },
+          "planVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "eventType": {
+            "type": "string",
+            "enum": ["Online", "Offline", "Zoom"]
+          },
+          "venue": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "meetingLink": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2000,
+            "pattern": "^https?://"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "status": {
+            "type": "string",
+            "enum": ["Scheduled", "Open", "Closed"],
+            "default": "Scheduled"
+          },
+          "staffIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "minItems": 1,
+            "maxItems": 99,
+            "uniqueItems": true
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "name",
+          "planId",
+          "planVersion",
+          "eventType",
+          "staffIds",
+          "dates",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "description": "Exactly program.eligibleCount distinct dates >= today in Asia/Yangon. Active configured Training and Event program only. Offline requires venue and no meetingLink; Online/Zoom require http(s) meetingLink and no venue. At least one enabled Admin; ordinary Admin creators must assign themselves."
+      },
+      "TrainingEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/Plan"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "venue": {
+            "type": "string",
+            "nullable": true
+          },
+          "meetingLink": {
+            "type": "string",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "integer",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": ["Scheduled", "Open", "Closed"]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "occurrences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "meetupDate": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "assignments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "user": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "EnrollmentInput": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "planVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "occurrenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 99,
+            "uniqueItems": true
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "pricePaid": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
+              },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 999999999999.99,
+                "multipleOf": 0.01
+              }
+            ],
+            "description": "Stored as numeric(14,2); responses serialize decimal strings. No online payment processing."
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": ["Cash", "Card", "Transfer"]
+          },
+          "paymentReference": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": ["userId", "planId", "planVersion", "reason"],
+        "additionalProperties": false,
+        "description": "Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods."
       }
     }
   }

@@ -22,10 +22,11 @@ type Action =
   | { kind: 'admin' | 'state' | 'audit'; item: MeetupSession };
 export function Sessions({
   admin,
+  legacyOnly = false,
   canAudit,
   onAuthError,
   onNotice,
-}: CatalogProps & { admin: boolean }) {
+}: CatalogProps & { admin: boolean; legacyOnly?: boolean }) {
   const t = useText();
   const [search, setSearch] = useState('');
   const [applied, setApplied] = useState('');
@@ -57,7 +58,14 @@ export function Sessions({
     setError('');
     void sessionsApi
       .list(
-        { search: applied, open, from, to, cursor: cursors[page] },
+        {
+          search: applied,
+          open,
+          from,
+          to,
+          cursor: cursors[page],
+          legacy: legacyOnly ? 'true' : undefined,
+        },
         controller.signal,
       )
       .then((result) => {
@@ -73,22 +81,38 @@ export function Sessions({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [applied, open, from, to, page, cursors, revision, onAuthError]);
+  }, [
+    applied,
+    open,
+    from,
+    to,
+    page,
+    cursors,
+    revision,
+    onAuthError,
+    legacyOnly,
+  ]);
+  if (legacyOnly && !loading && !error && !data?.items.length) return null;
+  const Heading = legacyOnly ? 'h2' : 'h1';
   return (
     <>
       <div className="c-page-heading">
         <div>
           <p className="c-eyebrow">MOE MEMBERSHIP SYSTEM</p>
-          <h1>{t('Meetup events')}</h1>
+          <Heading>
+            {t(legacyOnly ? 'Earlier training events' : 'Training events')}
+          </Heading>
           <p>
             {t(
-              admin
-                ? 'Organise meetups and manage admin access.'
-                : 'Only events currently assigned to you are shown.',
+              legacyOnly
+                ? 'Previously recorded dates and history are retained here.'
+                : admin
+                  ? 'Organise training and manage admin access.'
+                  : 'Only events currently assigned to you are shown.',
             )}
           </p>
         </div>
-        {admin && (
+        {admin && !legacyOnly && (
           <button
             className="c-button primary"
             onClick={() => setAction({ kind: 'create' })}
@@ -308,7 +332,7 @@ export function Sessions({
     </>
   );
 }
-function StaffPicker({
+export function StaffPicker({
   ids,
   onChange,
   onAuthError,

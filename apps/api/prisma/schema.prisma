@@ -117,7 +117,54 @@ model AccountAudit {
   @@map("account_audit")
 }
 
+model Category {
+  id String @id @default(uuid())
+  name String
+  description String @default("")
+  active Boolean @default(true)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+  plans Plan[]
+  @@map("categories")
+}
+
+model TrainingEvent {
+  id String @id @default(uuid())
+  name String
+  planId String
+  eventType String
+  venue String?
+  meetingLink String?
+  capacity Int?
+  status String @default("Scheduled")
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+  plan Plan @relation(fields:[planId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  occurrences MeetupSession[]
+  @@index([planId])
+  @@map("training_events")
+}
+
+model EnrollmentOccurrence {
+  membershipId String
+  sessionId String
+  membership Membership @relation(fields:[membershipId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  session MeetupSession @relation(fields:[sessionId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  @@id([membershipId,sessionId])
+  @@index([sessionId])
+  @@map("enrollment_occurrences")
+}
+
 model Plan {
+  categoryId String?
+  category Category? @relation(fields:[categoryId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  programType String @default("Training and Event")
+  eligibleCount Int?
+  price Decimal @default(0) @db.Decimal(14,2)
+  status String @default("Active")
+  trainingEvents TrainingEvent[]
   id             String          @id @default(uuid())
   name           String
   description    String
@@ -134,6 +181,12 @@ model Plan {
 }
 
 model Membership {
+  programTypeSnapshot String?
+  pricePaid Decimal? @db.Decimal(14,2)
+  paymentMethod String?
+  paymentReference String?
+  notes String @default("")
+  occurrences EnrollmentOccurrence[]
   id                 String       @id @default(uuid())
   userId             String
   planId             String
@@ -177,6 +230,9 @@ model DomainAudit {
 }
 
 model MeetupSession {
+  trainingEventId String?
+  trainingEvent TrainingEvent? @relation(fields:[trainingEventId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  enrollments EnrollmentOccurrence[]
   id          String        @id @default(uuid())
   name        String
   planId      String
@@ -217,6 +273,7 @@ model MemberQr {
 }
 
 model Attendance {
+ attendanceDay DateTime? @db.Date
  id String @id @default(uuid())
  userId String
  planId String

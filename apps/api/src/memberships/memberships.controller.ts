@@ -1,3 +1,4 @@
+import { programFields } from '../programs/contracts.js';
 import {
   Controller,
   Get,
@@ -30,15 +31,29 @@ import {
 } from '../common/domain/rules.js';
 import { MembershipsService } from './memberships.service.js';
 const period = { startDate: dateOnly, endDate: dateOnly, reason };
+const enrollmentFields = {
+  occurrenceIds: z
+    .array(z.string().min(1).max(128))
+    .max(99)
+    .refine((v) => new Set(v).size === v.length)
+    .optional(),
+  pricePaid: programFields.price.optional(),
+  paymentMethod: z.enum(['Cash', 'Card', 'Transfer']).optional(),
+  paymentReference: z.string().trim().max(300).optional(),
+  notes: z.string().trim().max(500).optional(),
+};
 const id = z.string().min(1).max(128);
-@Controller('admin/memberships')
+@Controller(['admin/memberships', 'admin/enrollments'])
 @UseGuards(SessionGuard, AdminGuard)
 @UseFilters(DomainExceptionFilter)
 export class MembershipsController {
   constructor(
     @Inject(MembershipsService) private readonly service: MembershipsService,
   ) {}
-  @Get() @Header('Cache-Control', 'no-store') list(@Query() query: unknown) {
+  @Get() @Header('Cache-Control', 'no-store') list(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: unknown,
+  ) {
     return this.service.list(
       parse(
         pageQuery
@@ -52,12 +67,15 @@ export class MembershipsController {
           .strict(),
         query,
       ),
+      undefined,
+      req.actor,
     );
   }
   @Get(':id') @Header('Cache-Control', 'no-store') get(
+    @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
   ) {
-    return this.service.get(id);
+    return this.service.get(id, undefined, req.actor);
   }
   @Get(':id/audit')
   @UseGuards(SuperAdminGuard)
@@ -69,13 +87,15 @@ export class MembershipsController {
     @Req() req: AuthenticatedRequest,
     @Body() body: unknown,
   ) {
-    return this.service.assign(
-      req.actor,
-      parse(
+    return this.service.assign(req.actor, {
+      ...parse(
         z
           .object({
             ...period,
-            totalVisits: visits,
+            ...enrollmentFields,
+            startDate: dateOnly.optional(),
+            endDate: dateOnly.optional(),
+            totalVisits: visits.optional(),
             userId: id,
             planId: id,
             planVersion: version,
@@ -83,7 +103,8 @@ export class MembershipsController {
           .strict(),
         body,
       ),
-    );
+      requireConfigured: req.path.includes('/enrollments'),
+    });
   }
   @Patch(':id') update(
     @Req() req: AuthenticatedRequest,
@@ -104,16 +125,22 @@ export class MembershipsController {
     @Param('id') id: string,
     @Body() body: unknown,
   ) {
-    return this.service.renew(
-      req.actor,
-      id,
-      parse(
+    return this.service.renew(req.actor, id, {
+      ...parse(
         z
-          .object({ ...period, totalVisits: visits, planVersion: version })
+          .object({
+            ...period,
+            ...enrollmentFields,
+            startDate: dateOnly.optional(),
+            endDate: dateOnly.optional(),
+            totalVisits: visits.optional(),
+            planVersion: version,
+          })
           .strict(),
         body,
       ),
-    );
+      requireConfigured: req.path.includes('/enrollments'),
+    });
   }
   @Post(':id/cancel') @HttpCode(200) cancel(
     @Req() req: AuthenticatedRequest,
@@ -127,7 +154,7 @@ export class MembershipsController {
     );
   }
 }
-@Controller('members/me/memberships')
+@Controller(['members/me/memberships', 'members/me/enrollments'])
 @UseGuards(SessionGuard)
 @UseFilters(DomainExceptionFilter)
 export class MyMembershipsController {

@@ -447,6 +447,8 @@ const my: Record<string, string> = {
   'Account access': 'အကောင့်အသုံးပြုခွင့်',
 };
 Object.assign(my, {
+  'Search categories': 'အမျိုးအစားများ ရှာမည်',
+  'Search training events': 'သင်တန်းနှင့် ပွဲများ ရှာမည်',
   Soon: 'မကြာမီ',
   You: 'သင်',
   'Shared workspace': 'စုပေါင်းလုပ်ငန်းခွင်',
@@ -483,7 +485,55 @@ Object.assign(my, {
   'The account owner must change this password at first sign-in.':
     'ပထမဆုံး ဝင်ချိန်တွင် ယာယီစကားဝှက်ကို ပြောင်းရပါမည်။',
 });
+Object.assign(my, {
+  Categories: 'အမျိုးအစားများ',
+  Category: 'အမျိုးအစား',
+  'Create category': 'အမျိုးအစား ဖန်တီးမည်',
+  'Edit category': 'အမျိုးအစား ပြင်မည်',
+  'Save category': 'အမျိုးအစား သိမ်းမည်',
+  Enrollments: 'စာရင်းသွင်းမှုများ',
+  Enrollment: 'စာရင်းသွင်းမှု',
+  'Create enrollment': 'စာရင်းသွင်းမည်',
+  'Edit enrollment': 'စာရင်းသွင်းမှု ပြင်မည်',
+  'Renew enrollment': 'စာရင်းသွင်းမှု သက်တမ်းတိုးမည်',
+  'Cancel enrollment': 'စာရင်းသွင်းမှု ပယ်ဖျက်မည်',
+  'Enrollment status': 'စာရင်းသွင်းမှု အခြေအနေ',
+  'No enrollments found': 'စာရင်းသွင်းမှု မတွေ့ပါ။',
+  'Search enrollments': 'စာရင်းသွင်းမှု ရှာမည်',
+  'Training events': 'သင်တန်းနှင့် ပွဲများ',
+  'Create training event': 'သင်တန်း သို့မဟုတ် ပွဲ ဖန်တီးမည်',
+  'Earlier training events': 'ယခင် သင်တန်းနှင့် ပွဲများ',
+  'Previously recorded dates and history are retained here.':
+    'ယခင်ရက်စွဲများနှင့် မှတ်တမ်းများကို ဤနေရာတွင် ထိန်းသိမ်းထားပါသည်။',
+  'Change training event status': 'သင်တန်း သို့မဟုတ် ပွဲ အခြေအနေ ပြောင်းမည်',
+  'Change status': 'အခြေအနေ ပြောင်းမည်',
+  'Program type': 'အစီအစဉ် အမျိုးအစား',
+  'Eligible count': 'တက်ခွင့်ရက် အရေအတွက်',
+  Price: 'ဈေးနှုန်း',
+  'Event name': 'သင်တန်း သို့မဟုတ် ပွဲ အမည်',
+  'Event type': 'ပွဲ အမျိုးအစား',
+  'Venue / Location': 'ကျင်းပမည့်နေရာ',
+  'Meeting link': 'အွန်လိုင်း တက်ရောက်ရန် လင့်ခ်',
+  Capacity: 'တက်ရောက်နိုင်သူ အရေအတွက်',
+  'Validity start': 'သက်တမ်း စတင်ရက်',
+  'Validity end': 'သက်တမ်း ကုန်ဆုံးရက်',
+  'Price paid': 'ပေးချေထားသည့် ငွေပမာဏ',
+  'Payment method': 'ငွေပေးချေသည့်နည်းလမ်း',
+  'Payment reference': 'ငွေပေးချေမှု မှတ်ချက်',
+  Notes: 'မှတ်စု',
+  'Internal only.': 'ရုံးတွင်း အသုံးပြုရန်သာ။',
+});
+const displayTerms: Record<string, string> = {
+  Memberships: 'Enrollments',
+  'Meetup events': 'Training events',
+  'Edit membership': 'Edit enrollment',
+  'Renew membership': 'Renew enrollment',
+  'Cancel membership': 'Cancel enrollment',
+};
 export function useText() {
   const language = useContext(LanguageContext);
-  return (text: string) => (language === 'my' ? my[text] || text : text);
+  return (text: string) => {
+    const label = displayTerms[text] || text;
+    return language === 'my' ? my[label] || label : label;
+  };
 }

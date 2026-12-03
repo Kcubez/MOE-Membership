@@ -164,7 +164,7 @@ test(
         .expect(401);
       await scan(s1, m.body.token).expect(403);
       await scan(s1, outsider.body.token, randomUUID(), 'invalid-qr').expect(
-        409,
+        404,
       );
       await send(
         'post',
@@ -417,7 +417,7 @@ test(
         await held.query('ROLLBACK');
         held.release();
       }
-      assert.equal((await waiting).status, 200);
+      assert.equal((await waiting).status, 404);
       assert.equal(
         (
           await pool.query(
@@ -425,7 +425,7 @@ test(
             [waitingKey],
           )
         ).rows[0].n,
-        1,
+        0,
       );
       await pool.query("UPDATE moe_auth_user SET role='admin' WHERE id=$1", [
         a.body.user.id,
@@ -882,7 +882,7 @@ test(
             200,
           )
         ).body;
-        assert.deepEqual(staffHistory.items, full.items);
+        assert.deepEqual(staffHistory.items, expected);
         const outside = full.items.find(
           (row: { session: { id: string } }) => !assigned.has(row.session.id),
         );
@@ -892,13 +892,7 @@ test(
             outsider.body.token,
           ).expect(200)
         ).body;
-        assert.deepEqual(
-          staffFiltered.items,
-          full.items.filter(
-            (row: { session: { id: string } }) =>
-              row.session.id === outside.session.id,
-          ),
-        );
+        assert.deepEqual(staffFiltered.items, []);
 
         assert.ok(
           full.items.some(

@@ -19,6 +19,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 
 type Actor = AuthenticatedRequest['actor'];
 const publicFields = {
+  profile: { select: { memberNumber: true } },
   id: true,
   name: true,
   phone: true,
@@ -114,6 +115,15 @@ export class AccountsService {
               OR: [
                 { name: { contains: search, mode: 'insensitive' as const } },
                 { phone: { contains: search } },
+                ...(/^(?:MOE-)?[0-9]{1,9}$/i.test(search)
+                  ? [
+                      {
+                        profile: {
+                          memberNumber: Number(search.replace(/^MOE-/i, '')),
+                        },
+                      },
+                    ]
+                  : []),
                 {
                   role: { in: ['super_admin', 'admin'] },
                   email: { contains: search, mode: 'insensitive' },
@@ -126,7 +136,13 @@ export class AccountsService {
     const hasMore = users.length > limit;
     const items = users
       .slice(0, limit)
-      .map((user) => ({ ...user, email: accountView(user) }));
+      .map(({ profile, ...user }) => ({
+        ...user,
+        email: accountView(user),
+        memberNumber: profile
+          ? `MOE-${String(profile.memberNumber).padStart(6, '0')}`
+          : undefined,
+      }));
     return { items, nextCursor: hasMore ? items[items.length - 1]!.id : null };
   }
   async create(

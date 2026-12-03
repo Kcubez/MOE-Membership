@@ -1,3 +1,4 @@
+import { programFields } from '../programs/contracts.js';
 import {
   Controller,
   Get,
@@ -21,16 +22,21 @@ import {
 import { AdminGuard, SuperAdminGuard } from '../auth/roles.guard.js';
 import { DomainExceptionFilter } from '../common/domain/errors.js';
 import { parse, pageQuery, reason, version } from '../common/domain/rules.js';
-import { PlansService } from './plans.service.js';
+import { PlansService, type PlanInput } from './plans.service.js';
 const input = z
   .object({
     name: z.string().trim().min(1).max(120),
     description: z.string().trim().max(2000),
     benefits: z.string().trim().max(4000),
     reason,
+    categoryId: programFields.categoryId.optional(),
+    programType: programFields.programType.optional(),
+    eligibleCount: programFields.eligibleCount.optional(),
+    price: programFields.price.optional(),
+    status: programFields.status.optional(),
   })
   .strict();
-@Controller('admin/plans')
+@Controller(['admin/plans', 'admin/programs'])
 @UseGuards(SessionGuard, AdminGuard)
 @UseFilters(DomainExceptionFilter)
 export class PlansController {
@@ -39,6 +45,9 @@ export class PlansController {
     const data = parse(
       pageQuery
         .extend({
+          status: z.enum(['Active', 'Inactive']).optional(),
+          programType: programFields.programType.optional(),
+          configured: z.literal('true').optional(),
           trash: z.literal('true').optional(),
           archived: z
             .enum(['true', 'false'])
@@ -67,7 +76,19 @@ export class PlansController {
     @Req() req: AuthenticatedRequest,
     @Body() body: unknown,
   ) {
-    return this.service.create(req.actor, parse(input, body));
+    return this.service.create(
+      req.actor,
+      parse(
+        req.path.includes('/programs')
+          ? input.extend(programFields).extend({
+              name: z.string().trim().min(2).max(100),
+              description: z.string().trim().max(500).default(''),
+              benefits: z.string().max(4000).default(''),
+            })
+          : input,
+        body,
+      ),
+    );
   }
   @Patch(':id') update(
     @Req() req: AuthenticatedRequest,
@@ -77,7 +98,19 @@ export class PlansController {
     return this.service.update(
       req.actor,
       id,
-      parse(input.extend({ version }).strict(), body),
+      parse<PlanInput & { version: number }>(
+        (req.path.includes('/programs')
+          ? input.extend(programFields).extend({
+              name: z.string().trim().min(2).max(100),
+              description: z.string().trim().max(500).optional(),
+              benefits: z.string().trim().max(4000).optional(),
+            })
+          : input
+        )
+          .extend({ version })
+          .strict(),
+        body,
+      ),
     );
   }
   @Patch(':id/trash') trash(

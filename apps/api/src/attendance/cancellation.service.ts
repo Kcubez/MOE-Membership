@@ -1,3 +1,4 @@
+import { assertEventAccess } from '../common/domain/event-access.js';
 import {
   Injectable,
   Inject,
@@ -33,6 +34,7 @@ export class CancellationService {
             await tx.$queryRaw`SELECT id FROM meetup_sessions WHERE id=${reference.sessionId} FOR UPDATE`;
             await tx.$queryRaw`SELECT id FROM memberships WHERE id=${reference.membershipId} FOR UPDATE`;
             await tx.$queryRaw`SELECT id FROM attendance WHERE id=${id} FOR UPDATE`;
+            await assertEventAccess(tx, admin, reference.sessionId);
             const current = await tx.attendance.findUniqueOrThrow({
               where: { id },
             });

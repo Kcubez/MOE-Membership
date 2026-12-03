@@ -1,0 +1,75 @@
+.fl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.fl-field,
+.fl-field label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.fl-field input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.fl-summary {
+  display: grid;
+  gap: 14px;
+  background: #f6f8fb;
+  padding: 16px;
+  border-radius: 12px;
+}
+.fl-summary input {
+  background: #fff;
+}
+.fl-choices,
+.fl-dates {
+  border: 1px solid #dce3ed;
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+.fl-choices legend,
+.fl-dates legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.fl-choice-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 0;
+  max-height: 240px;
+  overflow: auto;
+}
+.fl-choice-menu label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.fl-choice-menu input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: none;
+}
+.fl-choices summary {
+  cursor: pointer;
+  list-style: none;
+}
+.fl-form {
+  gap: 20px;
+}
+.fl-form input[type='date'] {
+  appearance: none;
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .fl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

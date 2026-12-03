@@ -7,7 +7,7 @@ export type Identity = {
   role: Role;
   mustChangePassword: boolean;
 };
-export type Account = Identity & { enabled: boolean };
+export type Account = Identity & { enabled: boolean; memberNumber?: string };
 export type Directory = { items: Account[]; nextCursor: string | null };
 export type Summary = {
   total: number;
