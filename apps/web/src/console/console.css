@@ -1663,6 +1663,51 @@ html[lang='my'] .c-table {
 .c-plan-actions > button:last-child {
   margin-left: auto;
 }
+.c-plan-card > .c-role {
+  justify-self: start;
+  width: fit-content;
+}
+.c-event-occurrences {
+  list-style: none;
+  padding: 8px 10px;
+  margin: 0;
+  display: grid;
+  gap: 5px;
+  background: var(--c-surface-alt, #f8fafc);
+  border: 1px solid var(--c-border, #e2e8f0);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.c-event-occurrences li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.c-event-occurrences li > span:first-child {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.c-event-occurrences li > small {
+  color: var(--c-muted);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+.c-event-occurrences-toggle {
+  background: none;
+  border: none;
+  padding: 2px 0 0;
+  color: var(--c-accent, #ea580c);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.c-event-occurrences-toggle:hover {
+  text-decoration: underline;
+}
 .c-membership-directory .c-table {
   min-width: 950px;
 }
@@ -1677,6 +1722,23 @@ html[lang='my'] .c-table {
 }
 .c-membership-person > strong {
   font-weight: 600;
+}
+.c-membership-program {
+  display: grid;
+  gap: 3px;
+  max-width: 260px;
+}
+.c-membership-program > strong {
+  font-weight: 600;
+  white-space: normal;
+  word-break: break-word;
+}
+.c-membership-program > small {
+  color: var(--c-muted);
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: normal;
+  word-break: break-word;
 }
 .c-date-range {
   display: grid;

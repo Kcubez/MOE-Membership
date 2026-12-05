@@ -42,7 +42,8 @@ export function TrainingEvents({
     [adminIds, setAdminIds] = useState<string[]>([]),
     [audit, setAudit] = useState<string>(),
     [busy, setBusy] = useState(false),
-    [formError, setFormError] = useState('');
+    [formError, setFormError] = useState(''),
+    [expandedDates, setExpandedDates] = useState<Record<string, boolean>>({});
   useEffect(() => {
     const timer = setTimeout(() => {
       setApplied(search.trim());
@@ -137,19 +138,45 @@ export function TrainingEvents({
                   </p>
                   <p>{e.venue || e.meetingLink}</p>
                   <p>
-                    Price: {e.price} · Time: {e.eventTime || 'Not set'}
+                    Price: {e.price.toLocaleString()} · Time:{' '}
+                    {e.eventTime || 'Not set'}
                   </p>
-                  <ul>
-                    {e.occurrences.map((o) => (
-                      <li key={o.id}>
-                        {o.meetupDate.slice(0, 10)} ·{' '}
-                        {o.occurrenceTime || e.eventTime || 'Time not set'}
-                        {o.occurrenceAddress && (
-                          <small>{o.occurrenceAddress}</small>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
+                  {e.occurrences.length > 0 && (
+                    <ul className="c-event-occurrences">
+                      {(expandedDates[e.id]
+                        ? e.occurrences
+                        : e.occurrences.slice(0, 4)
+                      ).map((o) => (
+                        <li key={o.id}>
+                          <span>{o.meetupDate.slice(0, 10)}</span>
+                          <span className="c-muted">
+                            {o.occurrenceTime || e.eventTime || 'Time not set'}
+                          </span>
+                          {o.occurrenceAddress && (
+                            <small>{o.occurrenceAddress}</small>
+                          )}
+                        </li>
+                      ))}
+                      {e.occurrences.length > 4 && (
+                        <li>
+                          <button
+                            type="button"
+                            className="c-event-occurrences-toggle"
+                            onClick={() =>
+                              setExpandedDates((prev) => ({
+                                ...prev,
+                                [e.id]: !prev[e.id],
+                              }))
+                            }
+                          >
+                            {expandedDates[e.id]
+                              ? 'Show fewer'
+                              : `+${e.occurrences.length - 4} more dates`}
+                          </button>
+                        </li>
+                      )}
+                    </ul>
+                  )}
                   <p>
                     Assigned admins:{' '}
                     {e.occurrences[0]?.assignments

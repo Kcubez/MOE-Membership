@@ -196,17 +196,30 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
                         </div>
                       </td>
                       <td>
-                        <strong>{item.plan.name}</strong>
-                        {item.attendanceDates?.length > 0 && (
-                          <small>
-                            {item.attendanceDates.map((d) => d.date).join(', ')}
-                          </small>
-                        )}
-                        {item.renewedFromId && (
-                          <small className="c-renewal-label">
-                            {t('Renewed term')}
-                          </small>
-                        )}
+                        <div className="c-membership-program">
+                          <strong>{item.plan.name}</strong>
+                          {item.attendanceDates?.length > 0 && (
+                            <small
+                              title={item.attendanceDates
+                                .map((d) => d.date)
+                                .join(', ')}
+                            >
+                              {item.attendanceDates.length > 3
+                                ? `${item.attendanceDates
+                                    .slice(0, 3)
+                                    .map((d) => d.date)
+                                    .join(', ')} (+${item.attendanceDates.length - 3})`
+                                : item.attendanceDates
+                                    .map((d) => d.date)
+                                    .join(', ')}
+                            </small>
+                          )}
+                          {item.renewedFromId && (
+                            <small className="c-renewal-label">
+                              {t('Renewed term')}
+                            </small>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <div className="c-date-range">
