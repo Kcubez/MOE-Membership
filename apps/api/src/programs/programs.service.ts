@@ -141,36 +141,59 @@ export class ProgramsService {
           program.trashedAt ||
           program.status !== 'Active' ||
           !program.category?.active ||
-          program.programType !== 'Training and Event' ||
+          program.categoryId !== input.categoryId ||
+          !program.attendanceType ||
           !program.eligibleCount
         )
           conflict(
             'PROGRAM_UNAVAILABLE',
-            'Choose an active Training and Event program with a category and eligible count.',
+            'Choose an active program matching the category, with Attendance Type and eligible count configured.',
           );
         if (
           input.dates.length !== program.eligibleCount ||
-          input.dates.some((d) => d < yangonToday())
+          input.dates.some((d) => d.date < yangonToday())
         )
           conflict(
             'INVALID_DATES',
             'Provide the required number of distinct dates from today onward.',
           );
+        const offline = program.attendanceType === 'Offline';
+        if (
+          offline
+            ? !input.venue || !!input.meetingLink
+            : !input.meetingLink || !!input.venue
+        )
+          conflict(
+            'INVALID_LOCATION',
+            'Provide the required location address or meeting link for this program.',
+          );
+        const baseAddress = offline ? input.venue! : input.meetingLink!;
+        if (
+          !offline &&
+          input.dates.some((d) => d.address && !/^https?:\/\//.test(d.address))
+        )
+          conflict(
+            'INVALID_LOCATION',
+            'Online date overrides must be HTTP(S) meeting links.',
+          );
         const event = await tx.trainingEvent.create({
           data: {
             name: input.name,
             planId: input.planId,
-            eventType: input.eventType,
-            venue: input.eventType === 'Offline' ? input.venue : null,
-            meetingLink:
-              input.eventType === 'Offline' ? null : input.meetingLink,
+            eventType: program.attendanceType!,
+            price: input.price ?? program.price,
+            eventTime: input.eventTime,
+            venue: offline ? input.venue : null,
+            meetingLink: offline ? null : input.meetingLink,
             capacity: input.capacity,
             status: input.status,
             occurrences: {
               create: input.dates.map((date) => ({
                 name: input.name,
                 planId: input.planId,
-                meetupDate: new Date(`${date}T00:00Z`),
+                meetupDate: new Date(`${date.date}T00:00Z`),
+                occurrenceAddress: date.address || baseAddress,
+                occurrenceTime: date.time || input.eventTime,
                 open: input.status === 'Open',
                 assignments: {
                   create: input.staffIds.map((userId) => ({ userId })),

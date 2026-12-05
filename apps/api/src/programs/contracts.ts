@@ -1,15 +1,19 @@
 import { z } from 'zod';
 import { dateOnly, reason, version } from '../common/domain/rules.js';
+export const attendanceType = z.enum(['Online', 'Offline', 'Zoom']);
+export const clockTime = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
+export const amount = z
+  .union([
+    z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),
+    z.number().min(0).max(999999999999.99).multipleOf(0.01),
+  ])
+  .transform(String);
 export const programFields = {
   categoryId: z.string().min(1).max(128),
   programType: z.enum(['Training and Event', 'Membership', 'Advisor']),
+  attendanceType,
   eligibleCount: z.number().int().min(1).max(99),
-  price: z
-    .union([
-      z.string().regex(/^\d{1,12}(\.\d{1,2})?$/),
-      z.number().min(0).max(999999999999.99).multipleOf(0.01),
-    ])
-    .transform(String),
+  price: amount,
   status: z.enum(['Active', 'Inactive']),
 };
 export const categoryInput = z
@@ -20,10 +24,12 @@ export const categoryInput = z
   .strict();
 export const trainingInput = z
   .object({
-    name: z.string().trim().min(2).max(100),
+    name: z.string().trim().min(3).max(100),
+    categoryId: z.string().min(1).max(128),
     planId: z.string().min(1).max(128),
     planVersion: version,
-    eventType: z.enum(['Online', 'Offline', 'Zoom']),
+    price: amount.optional(),
+    eventTime: clockTime,
     venue: z.string().trim().max(300).optional(),
     meetingLink: z
       .url()
@@ -38,16 +44,19 @@ export const trainingInput = z
       .max(100)
       .refine((v) => new Set(v).size === v.length),
     dates: z
-      .array(dateOnly)
+      .array(
+        z
+          .object({
+            date: dateOnly,
+            address: z.string().trim().min(1).max(2000).optional(),
+            time: clockTime.optional(),
+          })
+          .strict(),
+      )
       .min(1)
       .max(99)
-      .refine((v) => new Set(v).size === v.length),
+      .refine((v) => new Set(v.map((d) => d.date)).size === v.length),
     reason,
   })
-  .strict()
-  .refine((v) =>
-    v.eventType === 'Offline'
-      ? Boolean(v.venue) && !v.meetingLink
-      : Boolean(v.meetingLink) && !v.venue,
-  );
+  .strict();
 export type TrainingInput = z.infer<typeof trainingInput>;

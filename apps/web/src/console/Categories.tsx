@@ -189,10 +189,14 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
           busy={busy}
           onClose={() => setAction(undefined)}
         >
-          <form className="c-form" onSubmit={submit}>
-            <Field label="Name">
+          <form className="c-form fl-form" onSubmit={submit}>
+            <Field
+              label="Category name"
+              hint="2–60 characters · must be unique."
+            >
               <input
                 autoFocus
+                placeholder={t('e.g. Wellness')}
                 name="name"
                 required
                 minLength={2}
@@ -200,8 +204,12 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
                 defaultValue={action?.name}
               />
             </Field>
-            <Field label="Description">
+            <Field
+              label="Description"
+              hint="Max 300 characters · shown in program and event dropdowns."
+            >
               <textarea
+                placeholder={t('What belongs in this category?')}
                 name="description"
                 maxLength={300}
                 rows={3}

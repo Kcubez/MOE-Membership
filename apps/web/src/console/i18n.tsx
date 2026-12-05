@@ -2,6 +2,74 @@ import { createContext, useContext } from 'react';
 export type Language = 'en' | 'my';
 export const LanguageContext = createContext<Language>('en');
 const my: Record<string, string> = {
+  'Category details': 'အမျိုးအစား အချက်အလက်',
+  'Program details': 'အစီအစဉ် အချက်အလက်',
+  'Event details': 'သင်တန်းပွဲ အချက်အလက်',
+  'Who and what': 'အသင်းဝင်နှင့် အစီအစဉ်',
+  'Validity & payment': 'သက်တမ်းနှင့် ငွေပေးချေမှု',
+  '2–60 characters · must be unique.': 'စာလုံးရေ ၂–၆၀ · အမည်မထပ်ရပါ။',
+  '3–100 characters · unique within the same category.':
+    'စာလုံးရေ ၃–၁၀၀ · အမျိုးအစားတူအတွင်း အမည်မထပ်ရပါ။',
+  'Max 300 characters · shown in program and event dropdowns.':
+    'စာလုံးရေ ၃၀၀ အထိ · အစီအစဉ်နှင့် သင်တန်းပွဲ ရွေးချယ်ရာတွင် ပြသမည်။',
+  'What belongs in this category?': 'ဒီအမျိုးအစားတွင် ဘာတွေပါဝင်သလဲ။',
+  'e.g. Wellness': 'ဥပမာ — ကျန်းမာရေး',
+  'e.g. Beginner Yoga': 'ဥပမာ — အခြေခံ ယောဂ',
+  'e.g. Yoga Foundations — Batch A': 'ဥပမာ — အခြေခံ ယောဂ အတန်း A',
+  'Options come from the Category module; no free text.':
+    'အမျိုးအစားများ စာမျက်နှာမှ သတ်မှတ်ထားသော အမျိုးအစားကို ရွေးပါ။',
+  'Inherited by every event of this program.':
+    'ဤအစီအစဉ်၏ သင်တန်းပွဲအားလုံးတွင် ဆက်လက်အသုံးပြုမည်။',
+  'Integer ≥ 1 · number of date slots events may offer. Existing enrollment allowances are retained.':
+    '၁ နှင့်အထက် ကိန်းပြည့် · သင်တန်းပွဲ ရက်အရေအတွက်။ ရှိပြီးသားစာရင်းသွင်းမှု၏ အကြိမ်ရေ မပြောင်းပါ။',
+  'Minimum 0 · two decimal places.': 'အနည်းဆုံး ၀ · ဒဿမ ၂ နေရာအထိ။',
+  'Max 500 characters · shown in the Enrollment Programs list.':
+    'စာလုံးရေ ၅၀၀ အထိ · စာရင်းသွင်းရာ အစီအစဉ်စာရင်းတွင် ပြသမည်။',
+  'Short description shown to members…':
+    'အသင်းဝင်များအတွက် အကျဉ်းချုပ်ဖော်ပြချက်…',
+  'Stored in Change History and mirrored to the Audit Log.':
+    'ပြောင်းလဲမှုမှတ်တမ်းနှင့် စစ်ဆေးမှုမှတ်တမ်းတွင် သိမ်းဆည်းမည်။',
+  'Explain why this record is being created or changed.':
+    'ဤမှတ်တမ်းကို ဖန်တီးခြင်း သို့မဟုတ် ပြင်ဆင်ခြင်း အကြောင်းရင်းကို ရေးပါ။',
+  'Filtered by the chosen category.':
+    'ရွေးထားသည့် အမျိုးအစား၏ အစီအစဉ်များသာ ပြသသည်။',
+  'Active programs only.': 'အသုံးပြုနေသော အစီအစဉ်များသာ ပြသသည်။',
+  'Prefilled from program — editable.':
+    'အစီအစဉ်၏ ဈေးနှုန်းကို ဖြည့်ထားသည် · ပြင်နိုင်သည်။',
+  'Prefilled from program': 'အစီအစဉ်မှ အလိုအလျောက်ဖြည့်မည်',
+  'Shown and required when Attendance Type is Offline.':
+    'လူကိုယ်တိုင် တက်ရောက်ရသောအခါ နေရာလိပ်စာ ထည့်ရန်လိုသည်။',
+  'Shown and required for Online or Zoom events.':
+    'Online သို့မဟုတ် Zoom အတွက် အစည်းအဝေးလင့်ခ် ထည့်ရန်လိုသည်။',
+  'Building, street, city': 'အဆောက်အအုံ၊ လမ်း၊ မြို့',
+  'At least one admin must be assigned; only assigned admins can scan and check in this event.':
+    'အနည်းဆုံး စီမံသူတစ်ဦး သတ်မှတ်ပါ။ သတ်မှတ်ထားသည့် စီမံသူများသာ QR စစ်၍ တက်ရောက်မှု မှတ်တမ်းတင်နိုင်သည်။',
+  'Dates — slots from the program’s eligible count':
+    'ရက်များ — အစီအစဉ်မှ သတ်မှတ်ထားသော အရေအတွက်',
+  'Each date defaults to the event address and time; change a row to override it.':
+    'ရက်တစ်ခုချင်းသည် သင်တန်းပွဲ၏ နေရာနှင့်အချိန်ကို အသုံးပြုမည်။ လိုအပ်သည့် ရက်ကို သီးခြားပြင်နိုင်သည်။',
+  'Disabled members are excluded.': 'ပိတ်ထားသော အသင်းဝင်များ မပါဝင်ပါ။',
+  'Search by code, real name, social name or phone':
+    'ကုဒ်၊ အမည်ရင်း၊ လူမှုကွန်ရက်အမည် သို့မဟုတ် ဖုန်းဖြင့် ရှာပါ',
+  'Only events belonging to the selected program are listed.':
+    'ရွေးထားသည့် အစီအစဉ်၏ သင်တန်းပွဲများသာ ပြသသည်။',
+  'Defaults to today.': 'ယနေ့ရက်ကို အလိုအလျောက်ဖြည့်ထားသည်။',
+  'Must be on or after the start date.':
+    'စတင်ရက်နှင့် တူရမည် သို့မဟုတ် နောက်ကျရမည်။',
+  'Prefilled from event — editable.':
+    'သင်တန်းပွဲ၏ ဈေးနှုန်းကို ဖြည့်ထားသည် · ပြင်နိုင်သည်။',
+  'Optional · max 500 characters · visible to admins only.':
+    'မဖြစ်မနေ မလိုပါ · စာလုံးရေ ၅၀၀ အထိ · စီမံသူများသာ မြင်နိုင်သည်။',
+  'Internal notes for admins…': 'စီမံသူများအတွက် သီးသန့်မှတ်ချက်…',
+  'Attendance type': 'တက်ရောက်မှုအမျိုးအစား',
+  'Event time': 'သင်တန်းပွဲအချိန်',
+  'Location address': 'နေရာလိပ်စာ',
+  Screenshot: 'ငွေလွှဲပြေစာပုံ',
+  'Bank Transfer': 'ဘဏ်ငွေလွှဲ',
+  'Payment method': 'ငွေပေးချေနည်း',
+  'Inherited from the program.': 'အစီအစဉ်မှ အလိုအလျောက်ရယူထားသည်။',
+  'Myanmar time (Asia/Yangon).': 'မြန်မာစံတော်ချိန် (Asia/Yangon)။',
+
   'No results found.': 'ရှာဖွေမှုနှင့် ကိုက်ညီသည့်အချက်အလက် မတွေ့ပါ။',
   'Phone number or email': 'ဖုန်းနံပါတ် သို့မဟုတ် အီးမေးလ်',
   'Sign in with your phone number or email and password.':

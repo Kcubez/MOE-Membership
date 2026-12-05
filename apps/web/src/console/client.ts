@@ -7,7 +7,11 @@ export type Identity = {
   role: Role;
   mustChangePassword: boolean;
 };
-export type Account = Identity & { enabled: boolean; memberNumber?: string };
+export type Account = Identity & {
+  enabled: boolean;
+  memberNumber?: string;
+  socialName?: string;
+};
 export type Directory = { items: Account[]; nextCursor: string | null };
 export type Summary = {
   total: number;
@@ -49,8 +53,13 @@ export async function call<T>(
       signal: controller.signal,
       ...(options.body
         ? {
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(options.body),
+            ...(options.body instanceof FormData
+              ? {}
+              : { headers: { 'Content-Type': 'application/json' } }),
+            body:
+              options.body instanceof FormData
+                ? options.body
+                : JSON.stringify(options.body),
           }
         : {}),
     });
@@ -64,6 +73,8 @@ export async function call<T>(
         400: 'Check the information you entered.',
         401: 'Your session has expired. Please sign in again.',
         403: 'You do not have permission to do that.',
+        413: 'Screenshot must be 2 MB or smaller.',
+        415: 'Use a PNG, JPEG or WebP screenshot.',
         409: 'This conflicts with the current account. Please refresh and try again.',
         429: 'Too many attempts. Please wait a moment and try again.',
         503: 'The service is temporarily unavailable. Please try again.',
@@ -89,6 +100,16 @@ export async function call<T>(
           'Choose enabled Admin accounts only. Clear unavailable admins and refresh the list.',
         MEMBERSHIP_OVERLAP:
           'This member already has an overlapping period for this program.',
+        PAYMENT_PROOF_REQUIRED: 'Upload the bank transfer screenshot.',
+        INVALID_PAYMENT_PROOF:
+          'Upload your own unused PNG, JPEG or WebP screenshot.',
+        EVENT_REQUIRED: 'Select an event for this program.',
+        INVALID_EVENT: 'Choose an assigned event of the selected program.',
+        INVALID_LOCATION: 'Check the required address or meeting link.',
+        INVALID_DATES:
+          'Check the selected dates belong to the event and are distinct.',
+        ACTIVE_ENROLLMENT_EXISTS:
+          'This member already has an active enrollment. Renew the existing enrollment instead.',
         PLAN_CHANGED:
           'The program changed. Close this dialog, refresh and review it.',
         PLAN_ARCHIVED: 'This program is archived. Choose an available program.',

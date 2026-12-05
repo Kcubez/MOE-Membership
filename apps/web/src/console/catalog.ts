@@ -1,6 +1,7 @@
 import type { Category } from './program-api';
 import { call } from './client';
 export type Plan = {
+  attendanceType: 'Online' | 'Offline' | 'Zoom' | null;
   categoryId: string | null;
   category: Category | null;
   programType: string;
@@ -19,6 +20,8 @@ export type Plan = {
   _count?: { memberships: number; meetupSessions?: number };
 };
 export type Membership = {
+  eventId: string | null;
+  paymentProofId: string | null;
   programTypeSnapshot: string | null;
   occurrenceIds: string[];
   attendanceDates: { id: string; name: string; date: string }[];
@@ -58,6 +61,7 @@ export type Audit = {
 };
 export type Page<T> = { items: T[]; nextCursor: string | null };
 export type PlanInput = {
+  attendanceType: string;
   categoryId: string;
   programType: string;
   eligibleCount: number;

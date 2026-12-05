@@ -21,6 +21,9 @@ export class DomainExceptionFilter implements ExceptionFilter {
         403: 'FORBIDDEN',
         404: 'NOT_FOUND',
         409: 'CONFLICT',
+        413: 'FILE_TOO_LARGE',
+        415: 'UNSUPPORTED_MEDIA_TYPE',
+        429: 'RATE_LIMITED',
       };
       code = defaults[status] || 'UNAVAILABLE';
       message = error.message;

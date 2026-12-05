@@ -31,6 +31,7 @@ const input = z
     reason,
     categoryId: programFields.categoryId.optional(),
     programType: programFields.programType.optional(),
+    attendanceType: programFields.attendanceType.optional(),
     eligibleCount: programFields.eligibleCount.optional(),
     price: programFields.price.optional(),
     status: programFields.status.optional(),
@@ -47,6 +48,7 @@ export class PlansController {
         .extend({
           status: z.enum(['Active', 'Inactive']).optional(),
           programType: programFields.programType.optional(),
+          categoryId: z.string().min(1).max(128).optional(),
           configured: z.literal('true').optional(),
           trash: z.literal('true').optional(),
           archived: z
@@ -81,7 +83,7 @@ export class PlansController {
       parse(
         req.path.includes('/programs')
           ? input.extend(programFields).extend({
-              name: z.string().trim().min(2).max(100),
+              name: z.string().trim().min(3).max(100),
               description: z.string().trim().max(500).default(''),
               benefits: z.string().max(4000).default(''),
             })
@@ -101,7 +103,7 @@ export class PlansController {
       parse<PlanInput & { version: number }>(
         (req.path.includes('/programs')
           ? input.extend(programFields).extend({
-              name: z.string().trim().min(2).max(100),
+              name: z.string().trim().min(3).max(100),
               description: z.string().trim().max(500).optional(),
               benefits: z.string().trim().max(4000).optional(),
             })

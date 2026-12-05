@@ -62,7 +62,7 @@
         "url": "{{baseUrl}}/api/v1/admin/programs",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"Founder Training\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"programType\": \"Training and Event\",\n  \"eligibleCount\": 3,\n  \"price\": \"100.00\",\n  \"status\": \"Active\",\n  \"description\": \"Training program\",\n  \"reason\": \"Create program\"\n}"
+          "raw": "{\n  \"name\": \"Founder Training\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"programType\": \"Training and Event\",\n  \"eligibleCount\": 3,\n  \"price\": \"100.00\",\n  \"status\": \"Active\",\n  \"description\": \"Training program\",\n  \"reason\": \"Create program\",\n  \"attendanceType\": \"Offline\"\n}"
         }
       },
       "event": [
@@ -136,7 +136,7 @@
         "url": "{{baseUrl}}/api/v1/admin/enrollments",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"userId\": \"{{memberId}}\",\n  \"planId\": \"{{planId}}\",\n  \"planVersion\": 1,\n  \"occurrenceIds\": [\n    \"{{occurrenceId}}\"\n  ],\n  \"paymentMethod\": \"Transfer\",\n  \"paymentReference\": \"Manual reference\",\n  \"reason\": \"Enroll member\"\n}"
+          "raw": "{\n  \"userId\": \"{{memberId}}\",\n  \"planId\": \"{{planId}}\",\n  \"planVersion\": 1,\n  \"occurrenceIds\": [\n    \"{{occurrenceId}}\"\n  ],\n  \"paymentMethod\": \"Cash\",\n  \"reason\": \"Enroll member\",\n  \"eventId\": \"{{eventId}}\",\n  \"endDate\": \"{{enrollmentEndDate}}\"\n}"
         }
       },
       "event": [
@@ -151,6 +151,34 @@
           }
         }
       ]
+    },
+    {
+      "name": "Upload private bank transfer screenshot",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "X-MOE-Client",
+            "value": "mobile"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/admin/payment-proofs",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": ""
+            }
+          ]
+        },
+        "description": "PNG/JPEG/WebP, max 2 MiB. Set returned id as paymentProofId with paymentMethod Bank Transfer."
+      }
     }
   ]
 }

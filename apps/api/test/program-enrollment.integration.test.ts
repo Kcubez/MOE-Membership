@@ -44,7 +44,7 @@ test(
     );
     const pool = new Pool({ connectionString: url.toString() });
     await pool.query(
-      'TRUNCATE categories,training_events,domain_audit,plans,memberships,moe_auth_user CASCADE',
+      'TRUNCATE payment_proofs,categories,training_events,domain_audit,plans,memberships,moe_auth_user CASCADE',
     );
     const { app } = await createApp();
     await app.init();
@@ -102,6 +102,7 @@ test(
         benefits: '',
         categoryId: category.id,
         programType: 'Training and Event',
+        attendanceType: 'Offline',
         eligibleCount: 3,
         price: '100.50',
         status: 'Active',
@@ -129,21 +130,27 @@ test(
         name: 'Training A',
         planId: program.id,
         planVersion: program.version,
-        eventType: 'Offline',
+        categoryId: category.id,
+        eventTime: '09:00',
+        price: '200.75',
         venue: 'MOE',
         capacity: 1,
         status: 'Open',
         staffIds: [admin.user.id],
-        dates: [day, shift(1), shift(2)],
+        dates: [
+          { date: day },
+          { date: shift(1), address: 'Annex', time: '10:30' },
+          { date: shift(2) },
+        ],
         reason: 'Test dates',
       };
       await write('/admin/training-events', {
         ...eventBody,
-        dates: [day, day, shift(2)],
+        dates: [{ date: day }, { date: day }, { date: shift(2) }],
       }).expect(400);
       await write('/admin/training-events', {
         ...eventBody,
-        dates: [day],
+        dates: [{ date: day }],
       }).expect(409);
       await write('/admin/training-events', {
         ...eventBody,
@@ -159,7 +166,7 @@ test(
           ...eventBody,
           name: 'Training B',
           staffIds: [other.user.id],
-          dates: [day, shift(3), shift(4)],
+          dates: [{ date: day }, { date: shift(3) }, { date: shift(4) }],
         }).expect(200)
       ).body;
       const ids = event.occurrences.map((o: { id: string }) => o.id);
@@ -189,6 +196,9 @@ test(
         userId: member.user.id,
         planId: program.id,
         planVersion: program.version,
+        eventId: event.id,
+        endDate: shift(2),
+        paymentMethod: 'Cash',
         occurrenceIds: ids,
         notes: 'Internal note',
         paymentReference: 'Internal reference',
@@ -223,7 +233,7 @@ test(
       assert.equal(enrollment.totalVisits, 3);
       assert.equal(enrollment.startDate, day);
       assert.equal(enrollment.endDate, shift(2));
-      assert.equal(enrollment.pricePaid, '100.5');
+      assert.equal(enrollment.pricePaid, '200.75');
       await write('/admin/enrollments', enrollmentBody).expect(409);
       const own = (
         await get('/members/me/enrollments', member.token).expect(200)
@@ -319,6 +329,25 @@ test(
           .length,
         0,
       );
+      // Category-scoped uniqueness; the same program name in another category is permitted.
+      const anotherCategory = (
+        await write('/admin/categories', { name: 'Another category' }).expect(
+          200,
+        )
+      ).body;
+      await write('/admin/programs', {
+        ...programBody,
+        categoryId: anotherCategory.id,
+      }).expect(200);
+      await write('/admin/training-events', {
+        ...eventBody,
+        categoryId: anotherCategory.id,
+      }).expect(409);
+      assert.equal(event.price, '200.75');
+      assert.equal(event.eventType, 'Offline');
+      assert.equal(event.occurrences[0].occurrenceTime, '09:00');
+      assert.equal(event.occurrences[1].occurrenceTime, '10:30');
+      assert.equal(event.occurrences[1].occurrenceAddress, 'Annex');
       for (const type of ['Membership', 'Advisor']) {
         const p = (
           await write('/admin/programs', {
@@ -327,23 +356,140 @@ test(
             programType: type,
           }).expect(200)
         ).body;
+        const ev = (
+          await write('/admin/training-events', {
+            ...eventBody,
+            name: type + ' event',
+            planId: p.id,
+            planVersion: p.version,
+          }).expect(200)
+        ).body;
         const input = {
           userId: member.user.id,
           planId: p.id,
           planVersion: p.version,
           startDate: day,
           endDate: shift(10),
-          reason: 'No event required',
+          paymentMethod: 'Cash',
+          reason: 'Event required for all types',
         };
+        await write('/admin/enrollments', input).expect(400);
         await write('/admin/enrollments', {
           ...input,
+          eventId: ev.id,
           occurrenceIds: [first],
         }).expect(409);
-        const created = (await write('/admin/enrollments', input).expect(200))
-          .body;
+        const created = (
+          await write('/admin/enrollments', {
+            ...input,
+            eventId: ev.id,
+            occurrenceIds: [],
+          }).expect(200)
+        ).body;
         assert.equal(created.totalVisits, 3);
-        assert.deepEqual(created.occurrenceIds, []);
+        assert.equal(created.occurrenceIds.length, 3);
+        assert.equal(created.eventId, ev.id);
+        const occurrence = ev.occurrences.find(
+          (o: { meetupDate: string }) => o.meetupDate.slice(0, 10) === day,
+        );
+        await write(
+          '/sessions/' + occurrence.id + '/check-ins',
+          { requestId: randomUUID(), qrPayload: qr1 },
+          admin.token,
+        ).expect(200);
       }
+      const bankProgram = (
+        await write('/admin/programs', {
+          ...programBody,
+          name: 'Transfer program',
+          attendanceType: 'Zoom',
+        }).expect(200)
+      ).body;
+      const bankEvent = (
+        await write('/admin/training-events', {
+          ...eventBody,
+          name: 'Zoom event',
+          planId: bankProgram.id,
+          planVersion: bankProgram.version,
+          venue: undefined,
+          meetingLink: 'https://example.com/meeting',
+          price: '500.00',
+          dates: [
+            { date: day },
+            { date: shift(1), address: 'https://example.com/second' },
+            { date: shift(2) },
+          ],
+        }).expect(200)
+      ).body;
+      assert.equal(bankEvent.eventType, 'Zoom');
+      assert.equal(bankEvent.venue, null);
+      const bankInput = {
+        userId: second.user.id,
+        planId: bankProgram.id,
+        planVersion: bankProgram.version,
+        eventId: bankEvent.id,
+        endDate: shift(2),
+        paymentMethod: 'Bank Transfer',
+        reason: 'Payment proof',
+      };
+      await write('/admin/enrollments', bankInput).expect(409);
+      const png = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZt8AAAAASUVORK5CYII=',
+        'base64',
+      );
+      const upload = (data: Buffer, token = superAdmin.token) =>
+        api
+          .post('/api/v1/admin/payment-proofs')
+          .set('Authorization', 'Bearer ' + token)
+          .set('X-MOE-Client', 'mobile')
+          .attach('file', data, {
+            filename: 'screenshot.png',
+            contentType: 'image/png',
+          });
+      await upload(png, member.token).expect(403);
+      await upload(Buffer.from('<svg><script>alert(1)</script></svg>')).expect(
+        415,
+      );
+      await upload(Buffer.alloc(2 * 1024 * 1024 + 1)).expect(413);
+      const proof = (await upload(png).expect(200)).body;
+      assert.equal(proof.mimeType, 'image/png');
+      assert.equal('data' in proof, false);
+      await get('/admin/payment-proofs/' + proof.id, member.token).expect(403);
+      await get('/admin/payment-proofs/' + proof.id, other.token).expect(404);
+      const image = await get('/admin/payment-proofs/' + proof.id).expect(200);
+      assert.match(image.headers['cache-control'], /no-store/);
+      assert.match(image.headers['content-type'], /image\/png/);
+      await write(
+        '/admin/enrollments',
+        { ...bankInput, paymentProofId: proof.id },
+        admin.token,
+      ).expect(409);
+      await write('/admin/enrollments', {
+        ...bankInput,
+        paymentMethod: 'Cash',
+        paymentProofId: proof.id,
+      }).expect(409);
+      const paid = (
+        await write('/admin/enrollments', {
+          ...bankInput,
+          paymentProofId: proof.id,
+        }).expect(200)
+      ).body;
+      assert.equal(paid.pricePaid, '500');
+      assert.equal(paid.occurrenceIds.length, 3);
+      assert.equal(paid.startDate, day);
+      await get('/admin/payment-proofs/' + proof.id, other.token).expect(200);
+      await write('/admin/enrollments', {
+        ...bankInput,
+        userId: member.user.id,
+        paymentProofId: proof.id,
+      }).expect(409);
+      const ownedPaid = (
+        await get('/members/me/enrollments/' + paid.id, second.token).expect(
+          200,
+        )
+      ).body;
+      assert.equal('paymentProofId' in ownedPaid, false);
       await get(
         '/admin/training-events/' + event.id + '/audit',
         admin.token,

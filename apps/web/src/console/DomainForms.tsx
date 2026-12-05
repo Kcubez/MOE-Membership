@@ -1,11 +1,22 @@
 import { useText } from './i18n';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  Children,
+  isValidElement,
+  useEffect,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { Select } from './Select';
 import { Alert, Dialog, BusyLabel } from './Shared';
 import { call, messageOf, type Account } from './client';
 import { type Plan, type Membership, type Page } from './catalog';
 import type { CatalogProps } from './CatalogShared';
-import { createTrainingEvent, type Category } from './program-api';
+import {
+  createTrainingEvent,
+  type Category,
+  type TrainingEvent,
+} from './program-api';
 import { StaffPicker } from './Sessions';
 import './field-list.css';
 export function Field({
@@ -18,10 +29,34 @@ export function Field({
   hint?: string;
 }) {
   const t = useText();
+  const required = Children.toArray(children).some(
+    (child) =>
+      isValidElement<{ required?: boolean }>(child) && child.props.required,
+  );
+  const full = [
+    'Event name',
+    'Program name',
+    'Category name',
+    'Description',
+    'Reason',
+    'Notes',
+    'Event',
+    'Location address',
+    'Meeting link',
+    'Screenshot',
+  ].includes(label);
   return (
-    <div className="fl-field">
+    <div className={`fl-field${full ? ' fl-full' : ''}`}>
       <label>
-        {t(label)}
+        <span className="fl-label">
+          {t(label)}
+          {required && (
+            <span className="fl-required" aria-hidden="true">
+              {' '}
+              *
+            </span>
+          )}
+        </span>
         {children}
       </label>
       {hint && <small className="c-help">{t(hint)}</small>}
@@ -90,20 +125,27 @@ function useLookup<T extends { id: string }>(path: string, search: string) {
 export function ProgramPicker({
   value,
   onChange,
-  trainingOnly = false,
+  categoryId,
 }: {
   value?: Plan;
   onChange: (plan: Plan | undefined) => void;
-  trainingOnly?: boolean;
+  categoryId?: string;
 }) {
   const [search, setSearch] = useState('');
   const q = useLookup<Plan>(
     '/admin/programs?archived=false&status=Active&configured=true' +
-      (trainingOnly ? '&programType=Training%20and%20Event' : ''),
+      (categoryId ? '&categoryId=' + encodeURIComponent(categoryId) : ''),
     search,
   );
   return (
-    <Field label="Program">
+    <Field
+      label="Program"
+      hint={
+        categoryId
+          ? 'Filtered by the chosen category.'
+          : 'Active programs only.'
+      }
+    >
       <Select
         aria-label="Program"
         required
@@ -125,6 +167,38 @@ export function ProgramPicker({
     </Field>
   );
 }
+export function CategoryPicker({
+  value,
+  onChange,
+}: {
+  value?: Category;
+  onChange: (c: Category | undefined) => void;
+}) {
+  const [search, setSearch] = useState('');
+  const q = useLookup<Category>('/admin/categories?active=true', search);
+  return (
+    <Field label="Category" hint={value?.description}>
+      <Select
+        aria-label="Category"
+        required
+        value={value?.id || ''}
+        searchValue={search}
+        onSearchChange={setSearch}
+        loading={q.busy}
+        onLoadMore={q.more}
+        onValueChange={(id) => onChange(q.items.find((c) => c.id === id))}
+      >
+        <option value="">Select a category</option>
+        {q.items.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </Select>
+      {q.error && <Alert>{q.error}</Alert>}
+    </Field>
+  );
+}
 export function ProgramFields({ plan }: { plan?: Plan }) {
   const [search, setSearch] = useState(''),
     [category, setCategory] = useState<Category | undefined>(
@@ -132,8 +206,14 @@ export function ProgramFields({ plan }: { plan?: Plan }) {
     );
   const q = useLookup<Category>('/admin/categories?active=true', search);
   return (
-    <>
-      <Field label="Category" hint={category?.description}>
+    <div className="fl-grid">
+      <Field
+        label="Category"
+        hint={
+          category?.description ||
+          'Options come from the Category module; no free text.'
+        }
+      >
         <Select
           aria-label="Category"
           required
@@ -154,11 +234,12 @@ export function ProgramFields({ plan }: { plan?: Plan }) {
         </Select>
         {q.error && <Alert>{q.error}</Alert>}
       </Field>
-      <a href="/console/categories">Manage categories →</a>
+
       <Field label="Program type">
         <Select
           aria-label="Program type"
           name="programType"
+          required
           defaultValue={plan?.programType || 'Training and Event'}
         >
           {['Training and Event', 'Membership', 'Advisor'].map((v) => (
@@ -168,57 +249,61 @@ export function ProgramFields({ plan }: { plan?: Plan }) {
           ))}
         </Select>
       </Field>
-      <div className="fl-grid">
-        <Field
-          label="Eligible count"
-          hint="Attendance days per enrollment. Existing allowances are retained when this changes."
+      <Field
+        label="Attendance type"
+        hint="Inherited by every event of this program."
+      >
+        <Select
+          aria-label="Attendance type"
+          name="attendanceType"
+          required
+          defaultValue={plan?.attendanceType || ''}
         >
-          <input
-            name="eligibleCount"
-            type="number"
-            required
-            min={1}
-            max={99}
-            step={1}
-            defaultValue={plan?.eligibleCount ?? ''}
-          />
-        </Field>
-        <Field label="Price">
-          <input
-            name="price"
-            required
-            type="number"
-            min={0}
-            max="999999999999.99"
-            step="0.01"
-            defaultValue={plan?.price ?? ''}
-          />
-        </Field>
-      </div>
+          <option value="">Select attendance type</option>
+          {['Online', 'Offline', 'Zoom'].map((type) => (
+            <option key={type} value={type}>
+              {type}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field
+        label="Eligible count"
+        hint="Integer ≥ 1 · number of date slots events may offer. Existing enrollment allowances are retained."
+      >
+        <input
+          placeholder="e.g. 12"
+          name="eligibleCount"
+          type="number"
+          required
+          min={1}
+          max={99}
+          step={1}
+          defaultValue={plan?.eligibleCount ?? ''}
+        />
+      </Field>
+      <Field label="Price" hint="Minimum 0 · two decimal places.">
+        <input
+          placeholder="0.00"
+          name="price"
+          required
+          type="number"
+          min={0}
+          max="999999999999.99"
+          step="0.01"
+          defaultValue={plan?.price ?? ''}
+        />
+      </Field>
       <Field label="Status">
         <Select
           aria-label="Program status"
           name="status"
+          required
           defaultValue={plan?.status || 'Active'}
         >
           <option value="Active">Active</option>
           <option value="Inactive">Inactive</option>
         </Select>
-      </Field>
-    </>
-  );
-}
-function ProgramSummary({ plan }: { plan: Plan }) {
-  return (
-    <div className="fl-summary">
-      <Field label="Category">
-        <input readOnly value={plan.category?.name || '—'} />
-      </Field>
-      <Field label="Program type">
-        <input readOnly value={plan.programType} />
-      </Field>
-      <Field label="Eligible count">
-        <input readOnly value={plan.eligibleCount ?? ''} />
       </Field>
     </div>
   );
@@ -230,21 +315,47 @@ const today = () =>
     month: '2-digit',
     day: '2-digit',
   }).format(new Date());
+type DateEntry = { date: string; address?: string; time?: string };
 export function TrainingDialog({
   onClose,
   onDone,
   onAuthError,
 }: CatalogProps & { onClose: () => void; onDone: (message: string) => void }) {
   const t = useText();
-  const [plan, setPlan] = useState<Plan>(),
-    [type, setType] = useState('Offline'),
+  const [category, setCategory] = useState<Category>(),
+    [plan, setPlan] = useState<Plan>(),
     [staff, setStaff] = useState<string[]>([]),
-    [dates, setDates] = useState<string[]>([]),
+    [dates, setDates] = useState<DateEntry[]>([]),
+    [location, setLocation] = useState(''),
+    [time, setTime] = useState(''),
+    [price, setPrice] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  const offline = plan?.attendanceType === 'Offline';
+  const canReset = () =>
+    !(
+      dates.some((d) => d.date || d.address || d.time) ||
+      staff.length ||
+      location ||
+      time
+    ) ||
+    window.confirm(
+      'Changing the program/category will clear dates, address/time overrides and assigned admins. Continue?',
+    );
+  function reset(p?: Plan) {
+    setPlan(p);
+    setDates(
+      Array.from({ length: p?.eligibleCount || 0 }, () => ({ date: '' })),
+    );
+    setStaff([]);
+    setLocation('');
+    setTime('');
+    setPrice(p?.price || '');
+    setError('');
+  }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!plan) return;
+    if (!plan || !category) return;
     setBusy(true);
     setError('');
     const f = new FormData(e.currentTarget);
@@ -252,21 +363,26 @@ export function TrainingDialog({
       if (!staff.length) throw new Error('Select at least one assigned admin.');
       if (
         dates.length !== plan.eligibleCount ||
-        new Set(dates).size !== dates.length
+        new Set(dates.map((d) => d.date)).size !== dates.length
       )
         throw new Error('Choose distinct dates.');
       await createTrainingEvent({
         name: String(f.get('name')).trim(),
+        categoryId: category.id,
         planId: plan.id,
         planVersion: plan.version,
-        eventType: type,
-        ...(type === 'Offline'
-          ? { venue: String(f.get('venue')).trim() }
-          : { meetingLink: String(f.get('meetingLink')).trim() }),
-        ...(f.get('capacity') ? { capacity: Number(f.get('capacity')) } : {}),
+        price,
+        eventTime: time,
+        ...(offline
+          ? { venue: location.trim() }
+          : { meetingLink: location.trim() }),
         status: String(f.get('status')),
         staffIds: staff,
-        dates,
+        dates: dates.map((d) => ({
+          date: d.date,
+          address: (d.address ?? location).trim(),
+          time: d.time ?? time,
+        })),
         reason: String(f.get('reason')).trim(),
       });
       onDone('Training event created.');
@@ -281,106 +397,203 @@ export function TrainingDialog({
     <Dialog title={t('Create training event')} onClose={onClose} busy={busy}>
       <form className="c-form fl-form" onSubmit={submit}>
         <Field label="Event name">
-          <input name="name" required minLength={2} maxLength={100} autoFocus />
+          <input
+            name="name"
+            required
+            minLength={3}
+            maxLength={100}
+            autoFocus
+            placeholder={t('e.g. Yoga Foundations — Batch A')}
+          />
         </Field>
-        <ProgramPicker
-          value={plan}
-          trainingOnly
-          onChange={(p) => {
-            setPlan(p);
-            setDates([]);
+        <CategoryPicker
+          value={category}
+          onChange={(c) => {
+            if (c?.id === category?.id) return;
+            if (canReset()) {
+              setCategory(c);
+              reset();
+            }
           }}
         />
-        {plan && <ProgramSummary plan={plan} />}
-        <Field label="Event type">
-          <Select aria-label="Event type" value={type} onValueChange={setType}>
-            {['Online', 'Offline', 'Zoom'].map((v) => (
+        {category ? (
+          <ProgramPicker
+            categoryId={category.id}
+            value={plan}
+            onChange={(p) => {
+              if (p?.id === plan?.id) return;
+              if (canReset()) reset(p);
+            }}
+          />
+        ) : (
+          <p className="c-help">
+            Select a category first to choose its active programs.
+          </p>
+        )}
+        {plan && (
+          <>
+            <Field label="Attendance type" hint="Inherited from the program.">
+              <input readOnly value={plan.attendanceType || '—'} />
+            </Field>
+          </>
+        )}
+        <div className="fl-grid">
+          <Field label="Price" hint="Prefilled from program — editable.">
+            <input
+              type="number"
+              required
+              min={0}
+              step="0.01"
+              max="999999999999.99"
+              placeholder={t('Prefilled from program')}
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+          </Field>
+          <Field label="Event time" hint="Myanmar time (Asia/Yangon).">
+            <input
+              type="time"
+              required
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+            />
+          </Field>
+        </div>
+        {plan && (
+          <Field
+            label={offline ? 'Location address' : 'Meeting link'}
+            hint={
+              offline
+                ? 'Shown and required when Attendance Type is Offline.'
+                : 'Shown and required for Online or Zoom events.'
+            }
+          >
+            <input
+              required
+              type={offline ? 'text' : 'url'}
+              pattern={offline ? undefined : 'https?://.*'}
+              maxLength={offline ? 300 : 2000}
+              placeholder={
+                offline ? t('Building, street, city') : 'https://zoom.us/j/…'
+              }
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
+          </Field>
+        )}
+        <Field label="Status">
+          <Select
+            aria-label="Event status"
+            name="status"
+            required
+            defaultValue="Scheduled"
+          >
+            {['Scheduled', 'Open', 'Closed'].map((v) => (
               <option key={v} value={v}>
                 {v}
               </option>
             ))}
           </Select>
         </Field>
-        {type === 'Offline' ? (
-          <Field label="Venue / Location">
-            <input name="venue" required maxLength={300} />
-          </Field>
-        ) : (
-          <Field label="Meeting link">
-            <input
-              name="meetingLink"
-              required
-              type="url"
-              pattern="https?://.*"
-              maxLength={2000}
-            />
-          </Field>
-        )}
-        <div className="fl-grid">
-          <Field label="Capacity" hint="Optional maximum attendees per date.">
-            <input
-              name="capacity"
-              type="number"
-              min={1}
-              max={1000000}
-              step={1}
-            />
-          </Field>
-          <Field label="Status">
-            <Select
-              aria-label="Event status"
-              name="status"
-              defaultValue="Scheduled"
-            >
-              {['Scheduled', 'Open', 'Closed'].map((v) => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
         <StaffPicker
           ids={staff}
           onChange={setStaff}
           onAuthError={onAuthError}
         />
+        <p className="c-help">
+          {t(
+            'At least one admin must be assigned; only assigned admins can scan and check in this event.',
+          )}
+        </p>
         <fieldset className="fl-dates">
-          <legend>Dates</legend>
+          <legend>
+            {t('Dates — slots from the program’s eligible count')}
+          </legend>
           {plan ? (
-            <div className="fl-grid">
-              {Array.from({ length: plan.eligibleCount || 0 }, (_, i) => (
-                <Field key={i} label={`Date ${i + 1}`}>
+            dates.map((d, i) => (
+              <fieldset className="fl-occurrence-row" key={i}>
+                <legend>Date {i + 1}</legend>
+                <div className="fl-grid">
+                  <Field label="Date">
+                    <input
+                      aria-label={`Date ${i + 1}`}
+                      type="date"
+                      required
+                      min={today()}
+                      value={d.date}
+                      onChange={(e) =>
+                        setDates((old) =>
+                          old.map((row, j) =>
+                            i === j ? { ...row, date: e.target.value } : row,
+                          ),
+                        )
+                      }
+                    />
+                  </Field>
+                  <Field label="Time">
+                    <input
+                      aria-label={`Time ${i + 1}`}
+                      type="time"
+                      required
+                      value={d.time ?? time}
+                      onChange={(e) =>
+                        setDates((old) =>
+                          old.map((row, j) =>
+                            i === j ? { ...row, time: e.target.value } : row,
+                          ),
+                        )
+                      }
+                    />
+                  </Field>
+                </div>
+                <Field label={offline ? 'Address' : 'Meeting link'}>
                   <input
-                    type="date"
+                    aria-label={`Address ${i + 1}`}
                     required
-                    min={today()}
-                    value={dates[i] || ''}
+                    type={offline ? 'text' : 'url'}
+                    pattern={offline ? undefined : 'https?://.*'}
+                    maxLength={2000}
+                    value={d.address ?? location}
                     onChange={(e) =>
                       setDates((old) =>
-                        Array.from(
-                          { length: plan.eligibleCount || 0 },
-                          (_, j) => (i === j ? e.target.value : old[j] || ''),
+                        old.map((row, j) =>
+                          i === j ? { ...row, address: e.target.value } : row,
                         ),
                       )
                     }
                   />
                 </Field>
-              ))}
-            </div>
+              </fieldset>
+            ))
           ) : (
             <p>Select a program to enter dates.</p>
           )}
+          <p className="c-help">
+            {t(
+              'Each date defaults to the event address and time; change a row to override it.',
+            )}
+          </p>
         </fieldset>
-        <Field label="Reason">
-          <textarea name="reason" required maxLength={500} rows={2} />
+        <Field
+          label="Reason"
+          hint="Stored in Change History and mirrored to the Audit Log."
+        >
+          <textarea
+            name="reason"
+            required
+            maxLength={500}
+            rows={2}
+            placeholder={t(
+              'Explain why this record is being created or changed.',
+            )}
+          />
         </Field>
         {error && <Alert>{error}</Alert>}
         <FormActions
           busy={busy}
           onClose={onClose}
           label="Create training event"
-          disabled={!plan}
+          disabled={!plan || !category}
         />
       </form>
     </Dialog>
@@ -418,12 +631,6 @@ export function FormActions({
     </div>
   );
 }
-type Occurrence = {
-  id: string;
-  name: string;
-  meetupDate: string;
-  trainingEventId: string | null;
-};
 export function EnrollmentDialog({
   item,
   onClose,
@@ -437,79 +644,89 @@ export function EnrollmentDialog({
   const t = useText();
   const [memberId, setMemberId] = useState(item?.userId || ''),
     [memberSearch, setMemberSearch] = useState(''),
-    [plan, setPlan] = useState<Plan>(item?.plan as Plan),
-    [selected, setSelected] = useState<Occurrence[]>([]),
-    [search, setSearch] = useState(''),
-    [start, setStart] = useState(''),
+    [plan, setPlan] = useState<Plan | undefined>(item?.plan),
+    [event, setEvent] = useState<TrainingEvent>(),
+    [eventSearch, setEventSearch] = useState(''),
+    [selected, setSelected] = useState<string[]>([]),
+    [start, setStart] = useState(today()),
     [end, setEnd] = useState(''),
-    [price, setPrice] = useState(item?.plan.price || ''),
+    [price, setPrice] = useState(''),
+    [method, setMethod] = useState(''),
+    [file, setFile] = useState<File>(),
+    [proofId, setProofId] = useState<string>(),
+    [fileError, setFileError] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   useEffect(() => {
     if (!item) return;
-    const abort = new AbortController();
+    const c = new AbortController();
     void call<Plan>(`/admin/programs/${encodeURIComponent(item.planId)}`, {
-      signal: abort.signal,
+      signal: c.signal,
     })
       .then((p) => {
-        if (!abort.signal.aborted) {
-          setPlan(p);
-          setPrice(p.price);
-        }
+        if (!c.signal.aborted) setPlan(p);
       })
       .catch((e) => {
-        if (!abort.signal.aborted) {
+        if (!c.signal.aborted) {
           setError(messageOf(e));
           onAuthError(e);
         }
       });
-    return () => abort.abort();
+    return () => c.abort();
   }, [item, onAuthError]);
   const members = useLookup<Account>(
     '/admin/users?role=member&enabled=true',
     memberSearch,
   );
-  const choices = useLookup<Occurrence>(
-    '/sessions?planId=' + encodeURIComponent(plan?.id || '__none__'),
-    search,
+  const events = useLookup<TrainingEvent>(
+    '/admin/training-events?planId=' +
+      encodeURIComponent(plan?.id || '__none__'),
+    eventSearch,
   );
-  const training = plan?.programType === 'Training and Event';
-  const changePlan = (p: Plan | undefined) => {
-    setPlan(p as Plan);
+  function resetEvent() {
+    setEvent(undefined);
     setSelected([]);
-    setStart('');
+    setPrice('');
+    setStart(today());
     setEnd('');
-    setPrice(p?.price || '');
-    setSearch('');
-  };
-  function choose(o: Occurrence, on: boolean) {
-    const next = on ? [...selected, o] : selected.filter((v) => v.id !== o.id);
-    setSelected(next);
-    const dates = next.map((v) => v.meetupDate).sort();
-    setStart(dates[0] || '');
-    setEnd(dates.at(-1) || '');
+    setEventSearch('');
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError('');
-    if (!plan || !memberId) return;
+    if (!plan || !memberId || !event) return;
     setBusy(true);
     const f = new FormData(e.currentTarget);
     try {
-      if (training && !selected.length)
-        throw new Error('Select attendance dates.');
+      let attachedProof = proofId;
+      if (method === 'Bank Transfer') {
+        if (!file && !attachedProof)
+          throw new Error('Upload the bank transfer screenshot.');
+        if (!attachedProof) {
+          const data = new FormData();
+          data.append('file', file!);
+          attachedProof = (
+            await call<{ id: string }>('/admin/payment-proofs', {
+              method: 'POST',
+              body: data,
+            })
+          ).id;
+          setProofId(attachedProof);
+        }
+      }
       const body = {
         userId: memberId,
         planId: plan.id,
         planVersion: plan.version,
+        eventId: event.id,
+        occurrenceIds: selected,
         startDate: start,
         endDate: end,
-        occurrenceIds: training ? selected.map((o) => o.id) : [],
-        ...(price !== '' ? { pricePaid: price } : {}),
-        ...(f.get('paymentMethod')
-          ? { paymentMethod: String(f.get('paymentMethod')) }
+        pricePaid: price,
+        paymentMethod: method,
+        ...(method === 'Bank Transfer'
+          ? { paymentProofId: attachedProof }
           : {}),
-        paymentReference: String(f.get('paymentReference') || '').trim(),
         notes: String(f.get('notes') || '').trim(),
         reason: String(f.get('reason') || '').trim(),
       };
@@ -522,7 +739,7 @@ export function EnrollmentDialog({
           body: item
             ? Object.fromEntries(
                 Object.entries(body).filter(
-                  ([k]) => !['userId', 'planId'].includes(k),
+                  ([key]) => !['userId', 'planId'].includes(key),
                 ),
               )
             : body,
@@ -549,7 +766,7 @@ export function EnrollmentDialog({
           </p>
         ) : (
           <>
-            <Field label="Member">
+            <Field label="Member" hint="Disabled members are excluded.">
               <Select
                 aria-label="Member"
                 required
@@ -560,95 +777,97 @@ export function EnrollmentDialog({
                 loading={members.busy}
                 onLoadMore={members.more}
               >
-                <option value="">Select an active member</option>
+                <option value="">
+                  {t('Search by code, real name, social name or phone')}
+                </option>
                 {members.items.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name} · {m.memberNumber || m.phone}
+                    {m.name}
+                    {m.socialName ? ' · ' + m.socialName : ''} ·{' '}
+                    {m.memberNumber || m.phone}
                   </option>
                 ))}
               </Select>
               {members.error && <Alert>{members.error}</Alert>}
             </Field>
-            <ProgramPicker value={plan} onChange={changePlan} />
+            <ProgramPicker
+              value={plan}
+              onChange={(p) => {
+                setPlan(p);
+                resetEvent();
+              }}
+            />
           </>
         )}
-        {plan && <ProgramSummary plan={plan} />}{' '}
-        {training ? (
+
+        <Field
+          label="Event"
+          hint="Only events belonging to the selected program are listed."
+        >
+          <Select
+            aria-label="Event"
+            required
+            disabled={!plan}
+            value={event?.id || ''}
+            searchValue={eventSearch}
+            onSearchChange={setEventSearch}
+            loading={events.busy}
+            onLoadMore={events.more}
+            onValueChange={(id) => {
+              const chosen = events.items.find((e) => e.id === id);
+              setEvent(chosen);
+              setSelected([]);
+              setPrice(chosen?.price || '');
+              setStart(today());
+              setEnd('');
+            }}
+          >
+            <option value="">Select an event</option>
+            {events.items.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
+          </Select>
+          {events.error && <Alert>{events.error}</Alert>}
+        </Field>
+        {event && (
           <fieldset className="fl-choices">
-            <legend>
-              Attendance dates ({selected.length}/{plan.eligibleCount})
-            </legend>
-            <details>
-              <summary className="c-select">
-                {selected.length
-                  ? `${selected.length} dates selected`
-                  : 'Select attendance dates'}
-              </summary>
-              <div className="fl-choice-menu">
+            <legend>Attendance dates (optional)</legend>
+            <p className="c-help">
+              Leave all dates unchecked to include every date of this event.
+            </p>
+            {event.occurrences.map((o) => (
+              <label className="c-check-option" key={o.id}>
                 <input
-                  aria-label="Search attendance dates"
-                  type="search"
-                  value={search}
-                  placeholder="Search event names…"
-                  onChange={(e) => setSearch(e.target.value)}
+                  type="checkbox"
+                  checked={selected.includes(o.id)}
+                  onChange={(e) =>
+                    setSelected((old) =>
+                      e.target.checked
+                        ? [...old, o.id]
+                        : old.filter((id) => id !== o.id),
+                    )
+                  }
                 />
-                {choices.items
-                  .filter((o) => o.trainingEventId)
-                  .map((o) => (
-                    <label key={o.id}>
-                      <input
-                        type="checkbox"
-                        checked={selected.some((v) => v.id === o.id)}
-                        disabled={
-                          !selected.some((v) => v.id === o.id) &&
-                          (selected.length >= (plan.eligibleCount || 0) ||
-                            selected.some((v) => v.meetupDate === o.meetupDate))
-                        }
-                        onChange={(e) => choose(o, e.target.checked)}
-                      />
-                      {o.meetupDate} · {o.name}
-                    </label>
-                  ))}
-                {choices.busy && <p>Loading dates…</p>}
-                {choices.error && <Alert>{choices.error}</Alert>}
-                {choices.more && (
-                  <button
-                    type="button"
-                    className="c-button secondary small"
-                    onClick={choices.more}
-                  >
-                    Load more dates
-                  </button>
-                )}
-                {!choices.busy && !choices.items.length && (
-                  <p>No assigned training dates found.</p>
-                )}
-              </div>
-            </details>
-            <p className="c-help">
-              Choose distinct days, up to the program eligible count. Validity
-              defaults to the first and last selected date.
-            </p>
-            {selected.length > 0 && (
-              <ul>
-                {selected.map((o) => (
-                  <li key={o.id}>
-                    {o.meetupDate} · {o.name}
-                  </li>
-                ))}
-              </ul>
-            )}
+                <span>
+                  {o.meetupDate.slice(0, 10)} ·{' '}
+                  {o.occurrenceTime || event.eventTime || 'Time not set'}
+                  <small>
+                    {o.occurrenceAddress || event.venue || event.meetingLink}
+                  </small>
+                </span>
+              </label>
+            ))}
+            <small>
+              {selected.length
+                ? `${selected.length} dates selected`
+                : `All ${event.occurrences.length} dates will be included`}
+            </small>
           </fieldset>
-        ) : (
-          plan && (
-            <p className="c-help">
-              No event selection is required for Membership or Advisor. Enter
-              validity dates below.
-            </p>
-          )
         )}
         <div className="fl-grid">
-          <Field label="Validity start">
+          <Field label="Validity start" hint="Defaults to today.">
             <input
               type="date"
               required
@@ -656,7 +875,10 @@ export function EnrollmentDialog({
               onChange={(e) => setStart(e.target.value)}
             />
           </Field>
-          <Field label="Validity end">
+          <Field
+            label="Validity end"
+            hint="Must be on or after the start date."
+          >
             <input
               type="date"
               required
@@ -666,9 +888,10 @@ export function EnrollmentDialog({
             />
           </Field>
         </div>
-        <Field label="Price paid">
+        <Field label="Price" hint="Prefilled from event — editable.">
           <input
             type="number"
+            required
             min={0}
             step="0.01"
             max="999999999999.99"
@@ -679,32 +902,85 @@ export function EnrollmentDialog({
         <Field label="Payment method">
           <Select
             aria-label="Payment method"
-            name="paymentMethod"
-            defaultValue=""
+            required
+            value={method}
+            onValueChange={(v) => {
+              setMethod(v);
+              setFile(undefined);
+              setProofId(undefined);
+              setFileError('');
+            }}
           >
-            <option value="">Not specified</option>
-            {['Cash', 'Card', 'Transfer'].map((v) => (
+            <option value="">Select payment method</option>
+            {['Cash', 'Bank Transfer', 'Card', 'Other'].map((v) => (
               <option key={v} value={v}>
                 {v}
               </option>
             ))}
           </Select>
         </Field>
-        <Field label="Payment reference">
-          <input name="paymentReference" maxLength={300} />
+        {method === 'Bank Transfer' && (
+          <Field
+            label="Screenshot"
+            hint="PNG, JPEG or WebP, maximum 2 MB. Visible to administrators only."
+          >
+            <input
+              type="file"
+              required={!proofId}
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(e) => {
+                setProofId(undefined);
+                const f = e.target.files?.[0];
+                if (
+                  f &&
+                  (f.size > 2 * 1024 * 1024 ||
+                    !['image/png', 'image/jpeg', 'image/webp'].includes(f.type))
+                ) {
+                  setFile(undefined);
+                  setFileError(
+                    'Use a PNG, JPEG or WebP screenshot up to 2 MB.',
+                  );
+                  e.target.value = '';
+                } else {
+                  setFile(f);
+                  setFileError('');
+                }
+              }}
+            />
+            {fileError && <Alert>{fileError}</Alert>}
+          </Field>
+        )}
+        <Field
+          label="Notes"
+          hint="Optional · max 500 characters · visible to admins only."
+        >
+          <textarea
+            name="notes"
+            maxLength={500}
+            rows={2}
+            placeholder={t('Internal notes for admins…')}
+          />
         </Field>
-        <Field label="Notes" hint="Internal only.">
-          <textarea name="notes" maxLength={500} rows={2} />
-        </Field>
-        <Field label="Reason">
-          <textarea name="reason" required maxLength={500} rows={2} />
+        <Field
+          label="Reason"
+          hint="Stored in Change History and mirrored to the Audit Log."
+        >
+          <textarea
+            name="reason"
+            required
+            maxLength={500}
+            rows={2}
+            placeholder={t(
+              'Explain why this record is being created or changed.',
+            )}
+          />
         </Field>
         {error && <Alert>{error}</Alert>}
         <FormActions
           busy={busy}
           onClose={onClose}
           label={item ? 'Renew enrollment' : 'Create enrollment'}
-          disabled={!plan?.eligibleCount || !memberId}
+          disabled={!plan?.eligibleCount || !memberId || !event || !!fileError}
         />
       </form>
     </Dialog>

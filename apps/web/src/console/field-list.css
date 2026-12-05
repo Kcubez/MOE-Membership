@@ -73,3 +73,93 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.fl-occurrence-row {
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  padding: 14px;
+  min-width: 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 14px;
+}
+.fl-occurrence-row legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.fl-form input[type='file'] {
+  padding: 12px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.fl-choices small {
+  overflow-wrap: anywhere;
+}
+
+/* Senior's form structure, using the existing MOE palette. */
+.fl-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+.fl-form > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.fl-form > .fl-field {
+  grid-column: auto;
+}
+.fl-form > .fl-full,
+.fl-grid > .fl-full {
+  grid-column: 1 / -1;
+}
+.fl-label {
+  font-size: 13px;
+  font-weight: 650;
+}
+.fl-required {
+  color: var(--c-orange-dark);
+}
+.fl-field .c-help {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.fl-form textarea {
+  min-height: 88px;
+}
+.fl-form input[readonly] {
+  background: var(--c-bg);
+  color: var(--c-muted);
+}
+.fl-form .c-dialog-actions {
+  margin-top: 6px;
+}
+@media (max-width: 650px) {
+  .fl-form,
+  .fl-form .fl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fl-form > .fl-field {
+    grid-column: 1 / -1;
+  }
+}
+.c-dialog:has(.fl-form) {
+  max-width: 720px;
+  width: min(720px, calc(100vw - 32px));
+}
+.fl-field .c-help {
+  color: var(--c-muted);
+  font-weight: 400;
+}
+@media (max-width: 650px) {
+  .c-dialog:has(.fl-form) {
+    width: calc(100vw - 24px);
+  }
+}
+
+.c-dialog:has(.fl-form) > .c-dialog-heading h2 {
+  text-transform: uppercase;
+  color: var(--c-orange);
+}

@@ -1,4 +1,4 @@
-import { ProgramFields } from './DomainForms';
+import { Field, ProgramFields } from './DomainForms';
 import { Select } from './Select';
 import { Spinner } from './Shared';
 import { BusyLabel } from './Shared';
@@ -406,6 +406,7 @@ function PlanDialog({
           name: String(form.get('name') || '').trim(),
           description: String(form.get('description') || '').trim(),
           benefits: plan?.benefits || '',
+          attendanceType: String(form.get('attendanceType') || ''),
           categoryId: String(form.get('categoryId') || ''),
           programType: String(form.get('programType') || ''),
           eligibleCount: Number(form.get('eligibleCount')),
@@ -434,7 +435,7 @@ function PlanDialog({
   }
   return (
     <Dialog title={t(title)} onClose={onClose} busy={busy}>
-      <p className="c-subtitle">
+      {/* <p className="c-subtitle">
         {action.kind === 'trash'
           ? `${action.plan.name} · ${t(action.operation === 'delete' ? 'This action cannot be undone.' : 'Existing memberships and meetup events are retained.')}`
           : action.kind === 'availability'
@@ -444,37 +445,53 @@ function PlanDialog({
             : t(
                 'Define the category, type, eligible count and price. Validity dates belong to enrollments.',
               )}
-      </p>
-      <form className="c-form" onSubmit={submit}>
+      </p> */}
+      <form className="c-form fl-form" onSubmit={submit}>
         {(action.kind === 'edit' || action.kind === 'create') && (
           <>
-            <label>
-              {t('Program name')}
+            <Field
+              label="Program name"
+              hint="3–100 characters · unique within the same category."
+            >
               <input
+                placeholder={t('e.g. Beginner Yoga')}
                 name="name"
                 required
                 autoFocus
-                minLength={2}
+                minLength={3}
                 maxLength={100}
                 defaultValue={plan?.name}
               />
-            </label>
+            </Field>
             <ProgramFields plan={plan} />
-            <label>
-              {t('Description')}
+            <Field
+              label="Description"
+              hint="Max 500 characters · shown in the Enrollment Programs list."
+            >
               <textarea
+                placeholder={t('Short description shown to members…')}
                 name="description"
                 maxLength={500}
                 rows={2}
                 defaultValue={plan?.description}
               />
-            </label>
+            </Field>
           </>
         )}
-        <label>
-          {t('Reason')}
-          <textarea name="reason" required maxLength={500} rows={2} />
-        </label>
+        <Field
+          label="Reason"
+          hint="Stored in Change History and mirrored to the Audit Log."
+        >
+          <textarea
+            name="reason"
+            required
+            maxLength={500}
+            rows={2}
+            placeholder={t(
+              'Explain why this record is being created or changed.',
+            )}
+          />
+        </Field>
         {error && <Alert>{error}</Alert>}
         <div className="c-dialog-actions">
           <button

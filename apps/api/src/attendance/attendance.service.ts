@@ -274,10 +274,7 @@ export class AttendanceService {
                   },
                 },
               });
-              if (
-                current.programTypeSnapshot !== 'Training and Event' ||
-                !selected
-              )
+              if (!selected)
                 conflict(
                   'DATE_NOT_ENROLLED',
                   'This date is not selected for this enrollment.',

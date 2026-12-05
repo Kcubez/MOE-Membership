@@ -51,6 +51,7 @@ function view(item: Item, internal = true) {
           paymentMethod: undefined,
           paymentReference: undefined,
           pricePaid: undefined,
+          paymentProofId: undefined,
         }
       : {}),
     occurrenceIds: item.occurrences.map((o) => o.sessionId),
@@ -82,6 +83,8 @@ function snapshot(item: Membership) {
     paymentMethod: item.paymentMethod,
     paymentReference: item.paymentReference,
     notes: item.notes,
+    eventId: item.eventId,
+    paymentProofId: item.paymentProofId,
   };
 }
 export type AssignInput = {
@@ -91,6 +94,8 @@ export type AssignInput = {
   totalVisits?: number;
   startDate?: string;
   endDate?: string;
+  eventId?: string;
+  paymentProofId?: string;
   occurrenceIds?: string[];
   pricePaid?: string;
   paymentMethod?: string;
@@ -229,6 +234,8 @@ export class MembershipsService {
           );
         const ids = input.occurrenceIds || [];
         let selected: { id: string; meetupDate: Date }[] = [];
+        let eventId = input.eventId;
+        let eventPrice = plan.price;
         if (configured) {
           if (
             input.totalVisits !== undefined &&
@@ -238,36 +245,80 @@ export class MembershipsService {
               'PROGRAM_ALLOWANCE_FIXED',
               'Eligible count is defined by the program.',
             );
-          if (plan.programType === 'Training and Event') {
-            if (!ids.length || ids.length > plan.eligibleCount!)
-              conflict(
-                'INVALID_DATES',
-                'Choose attendance dates within the program allowance.',
-              );
-            selected = await tx.meetupSession.findMany({
-              where: {
-                id: { in: ids },
-                planId: plan.id,
-                trainingEventId: { not: null },
-                ...eventScope(admin),
-              },
-              select: { id: true, meetupDate: true },
-              orderBy: { meetupDate: 'asc' },
+          // Infer the parent only for existing clients explicitly sending occurrence IDs.
+          if (!eventId && !input.requireConfigured && ids.length) {
+            const parents = await tx.meetupSession.findMany({
+              where: { id: { in: ids }, planId: plan.id, ...eventScope(admin) },
+              select: { trainingEventId: true },
             });
-            if (
-              selected.length !== ids.length ||
-              new Set(
-                selected.map((o) => o.meetupDate.toISOString().slice(0, 10)),
-              ).size !== ids.length
-            )
-              conflict(
-                'INVALID_DATES',
-                'Choose distinct assigned attendance dates of this program.',
-              );
-          } else if (ids.length)
+            const parentIds = [
+              ...new Set(parents.map((o) => o.trainingEventId)),
+            ];
+            if (parents.length === ids.length && parentIds.length === 1)
+              eventId = parentIds[0] || undefined;
+          }
+          if (!eventId)
+            conflict('EVENT_REQUIRED', 'Select an event for this program.');
+          const event = await tx.trainingEvent.findFirst({
+            where: {
+              id: eventId,
+              planId: plan.id,
+              ...(admin.role === 'super_admin'
+                ? {}
+                : { occurrences: { some: eventScope(admin) } }),
+            },
+            include: {
+              occurrences: {
+                select: { id: true, meetupDate: true },
+                orderBy: { meetupDate: 'asc' },
+              },
+            },
+          });
+          if (!event)
             conflict(
-              'EVENTS_NOT_REQUIRED',
-              'Membership and Advisor enrollments do not accept event dates.',
+              'INVALID_EVENT',
+              'Choose an assigned event of the selected program.',
+            );
+          eventPrice = event.price;
+          selected = ids.length
+            ? event.occurrences.filter((o) => ids.includes(o.id))
+            : event.occurrences;
+          if (
+            !selected.length ||
+            (ids.length && selected.length !== ids.length) ||
+            selected.length > plan.eligibleCount! ||
+            new Set(
+              selected.map((o) => o.meetupDate.toISOString().slice(0, 10)),
+            ).size !== selected.length
+          )
+            conflict(
+              'INVALID_DATES',
+              'Choose only distinct dates belonging to the selected event, within the program allowance.',
+            );
+          if (input.paymentMethod === 'Bank Transfer') {
+            if (!input.paymentProofId)
+              conflict(
+                'PAYMENT_PROOF_REQUIRED',
+                'Upload the bank transfer screenshot.',
+              );
+            await tx.$queryRaw`SELECT id FROM payment_proofs WHERE id=${input.paymentProofId} FOR UPDATE`;
+            const proof = await tx.paymentProof.findFirst({
+              where: {
+                id: input.paymentProofId,
+                uploaderId: admin.id,
+                membership: null,
+              },
+              select: { id: true },
+            });
+            if (!proof)
+              conflict(
+                'INVALID_PAYMENT_PROOF',
+                'Upload your own unused payment screenshot.',
+              );
+          } else if (input.paymentProofId)
+            conflict(
+              'INVALID_PAYMENT_PROOF',
+              'Screenshots are only attached to Bank Transfer payments.',
             );
           const active = await tx.membership.findFirst({
             where: {
@@ -279,14 +330,17 @@ export class MembershipsService {
               usedVisits: { lt: tx.membership.fields.totalVisits },
             },
           });
-          if (active)
+          if (active && active.id !== renewedFromId)
             conflict(
               'ACTIVE_ENROLLMENT_EXISTS',
               'This member already has an active enrollment for this program.',
             );
         }
         const start =
-          input.startDate || selected[0]?.meetupDate.toISOString().slice(0, 10);
+          input.startDate ||
+          (input.requireConfigured
+            ? yangonToday()
+            : selected[0]?.meetupDate.toISOString().slice(0, 10));
         const end =
           input.endDate ||
           selected.at(-1)?.meetupDate.toISOString().slice(0, 10);
@@ -328,7 +382,9 @@ export class MembershipsService {
             ...period,
             totalVisits: total,
             programTypeSnapshot: configured ? plan.programType : null,
-            pricePaid: input.pricePaid ?? plan.price,
+            eventId: configured ? eventId : null,
+            paymentProofId: input.paymentProofId,
+            pricePaid: input.pricePaid ?? eventPrice,
             paymentMethod: input.paymentMethod,
             paymentReference: input.paymentReference,
             notes: input.notes ?? '',
@@ -361,6 +417,8 @@ export class MembershipsService {
       planVersion: number;
       totalVisits?: number;
       requireConfigured?: boolean;
+      eventId?: string;
+      paymentProofId?: string;
       occurrenceIds?: string[];
       pricePaid?: string;
       paymentMethod?: string;

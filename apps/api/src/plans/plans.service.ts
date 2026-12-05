@@ -8,6 +8,7 @@ export type PlanInput = {
   benefits?: string;
   reason: string;
   categoryId?: string;
+  attendanceType?: string;
   programType?: string;
   eligibleCount?: number;
   price?: string;
@@ -25,14 +26,20 @@ export class PlansService {
     status?: string;
     programType?: string;
     configured?: 'true';
+    categoryId?: string;
   }) {
     const items = await this.db.client.plan.findMany({
       where: {
         trashedAt: query.trash ? { not: null } : null,
+        ...(query.categoryId ? { categoryId: query.categoryId } : {}),
         ...(query.status ? { status: query.status } : {}),
         ...(query.programType ? { programType: query.programType } : {}),
         ...(query.configured
-          ? { eligibleCount: { not: null }, category: { active: true } }
+          ? {
+              eligibleCount: { not: null },
+              attendanceType: { not: null },
+              category: { active: true },
+            }
           : {}),
         ...(query.search
           ? { name: { contains: query.search, mode: 'insensitive' as const } }
@@ -78,7 +85,10 @@ export class PlansService {
       if (
         input.categoryId &&
         (await tx.plan.count({
-          where: { name: { equals: input.name, mode: 'insensitive' } },
+          where: {
+            categoryId: input.categoryId,
+            name: { equals: input.name, mode: 'insensitive' },
+          },
         }))
       )
         conflict('PROGRAM_NAME_EXISTS', 'Program name already exists.');
@@ -133,6 +143,7 @@ export class PlansService {
         (await tx.plan.count({
           where: {
             id: { not: id },
+            categoryId: input.categoryId || before.categoryId,
             name: { equals: input.name, mode: 'insensitive' },
           },
         }))

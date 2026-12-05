@@ -12,6 +12,8 @@ export type TrainingEvent = {
   name: string;
   planId: string;
   eventType: string;
+  price: string;
+  eventTime: string | null;
   venue: string | null;
   meetingLink: string | null;
   capacity: number | null;
@@ -21,6 +23,8 @@ export type TrainingEvent = {
   occurrences: {
     id: string;
     meetupDate: string;
+    occurrenceAddress: string | null;
+    occurrenceTime: string | null;
     assignments: { user: { id: string; name: string; email: string } }[];
   }[];
 };

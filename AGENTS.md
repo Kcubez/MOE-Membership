@@ -32,7 +32,7 @@
 
 - Members use phone/password; Super Admin and Admin use email/password. Telegram identity is not the membership owner.
 - Normalize phone numbers before enforcing database uniqueness.
-- Configured programs define eligible attendance days and no validity dates. New enrollments snapshot the program allowance; no per-member override. Training enrollments select distinct occurrence dates; Membership/Advisor need no events. Preserve legacy quotas. See the owner-confirmed December requirements.
+- Configured programs define eligible attendance days and no validity dates. New enrollments snapshot the program allowance; no per-member override. Every new enrollment requires one event, including Membership/Advisor; empty date selections expand to all event dates. Preserve legacy quotas. See the owner-confirmed December requirements.
 - Preserve membership visit quotas; never silently change memberships when editing a program.
 - Enforce non-overlap, nonnegative remaining visits, and one effective check-in per membership/session in PostgreSQL.
 - Attendance creation, cancellation, and quota accounting must be atomic and retry-safe.

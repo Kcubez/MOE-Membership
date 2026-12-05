@@ -38,7 +38,11 @@ const enrollmentFields = {
     .refine((v) => new Set(v).size === v.length)
     .optional(),
   pricePaid: programFields.price.optional(),
-  paymentMethod: z.enum(['Cash', 'Card', 'Transfer']).optional(),
+  eventId: z.string().min(1).max(128).optional(),
+  paymentProofId: z.string().uuid().optional(),
+  paymentMethod: z
+    .enum(['Cash', 'Card', 'Transfer', 'Bank Transfer', 'Other'])
+    .optional(),
   paymentReference: z.string().trim().max(300).optional(),
   notes: z.string().trim().max(500).optional(),
 };
@@ -87,6 +91,17 @@ export class MembershipsController {
     @Req() req: AuthenticatedRequest,
     @Body() body: unknown,
   ) {
+    if (req.path.includes('/enrollments'))
+      parse(
+        z
+          .object({
+            eventId: z.string().min(1),
+            endDate: dateOnly,
+            paymentMethod: z.enum(['Cash', 'Bank Transfer', 'Card', 'Other']),
+          })
+          .passthrough(),
+        body,
+      );
     return this.service.assign(req.actor, {
       ...parse(
         z
@@ -125,6 +140,17 @@ export class MembershipsController {
     @Param('id') id: string,
     @Body() body: unknown,
   ) {
+    if (req.path.includes('/enrollments'))
+      parse(
+        z
+          .object({
+            eventId: z.string().min(1),
+            endDate: dateOnly,
+            paymentMethod: z.enum(['Cash', 'Bank Transfer', 'Card', 'Other']),
+          })
+          .passthrough(),
+        body,
+      );
     return this.service.renew(req.actor, id, {
       ...parse(
         z

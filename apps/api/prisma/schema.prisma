@@ -95,6 +95,7 @@ model AuthVerification {
 }
 
 model MemberProfile {
+  socialName String? @db.VarChar(120)
   memberNumber Int      @id @default(autoincrement())
   userId       String   @unique
   language     String   @default("en")
@@ -130,6 +131,9 @@ model Category {
 }
 
 model TrainingEvent {
+  price Decimal @default(0) @db.Decimal(14,2)
+  eventTime String?
+  memberships Membership[]
   id String @id @default(uuid())
   name String
   planId String
@@ -158,6 +162,7 @@ model EnrollmentOccurrence {
 }
 
 model Plan {
+  attendanceType String?
   categoryId String?
   category Category? @relation(fields:[categoryId],references:[id],onDelete:Restrict,onUpdate:NoAction)
   programType String @default("Training and Event")
@@ -181,6 +186,10 @@ model Plan {
 }
 
 model Membership {
+  eventId String?
+  event TrainingEvent? @relation(fields:[eventId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  paymentProofId String? @unique
+  paymentProof PaymentProof? @relation(fields:[paymentProofId],references:[id],onDelete:Restrict,onUpdate:NoAction)
   programTypeSnapshot String?
   pricePaid Decimal? @db.Decimal(14,2)
   paymentMethod String?
@@ -230,6 +239,8 @@ model DomainAudit {
 }
 
 model MeetupSession {
+  occurrenceAddress String?
+  occurrenceTime String?
   trainingEventId String?
   trainingEvent TrainingEvent? @relation(fields:[trainingEventId],references:[id],onDelete:Restrict,onUpdate:NoAction)
   enrollments EnrollmentOccurrence[]
@@ -318,4 +329,16 @@ model TelegramMemberLink {
   user        AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("telegram_member_links")
+}
+
+model PaymentProof {
+ id String @id @default(uuid())
+ uploaderId String
+ mimeType String
+ size Int
+ data Bytes
+ createdAt DateTime @default(now()) @db.Timestamptz(6)
+ membership Membership?
+ @@index([uploaderId,createdAt])
+ @@map("payment_proofs")
 }

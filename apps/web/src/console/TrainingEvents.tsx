@@ -137,13 +137,17 @@ export function TrainingEvents({
                   </p>
                   <p>{e.venue || e.meetingLink}</p>
                   <p>
-                    {e.capacity
-                      ? `Capacity: ${e.capacity} per date`
-                      : 'No capacity limit'}
+                    Price: {e.price} · Time: {e.eventTime || 'Not set'}
                   </p>
                   <ul>
                     {e.occurrences.map((o) => (
-                      <li key={o.id}>{o.meetupDate.slice(0, 10)}</li>
+                      <li key={o.id}>
+                        {o.meetupDate.slice(0, 10)} ·{' '}
+                        {o.occurrenceTime || e.eventTime || 'Time not set'}
+                        {o.occurrenceAddress && (
+                          <small>{o.occurrenceAddress}</small>
+                        )}
+                      </li>
                     ))}
                   </ul>
                   <p>
