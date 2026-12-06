@@ -208,7 +208,9 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
                                 ? `${item.attendanceDates
                                     .slice(0, 3)
                                     .map((d) => d.date)
-                                    .join(', ')} (+${item.attendanceDates.length - 3})`
+                                    .join(
+                                      ', ',
+                                    )} (+${item.attendanceDates.length - 3})`
                                 : item.attendanceDates
                                     .map((d) => d.date)
                                     .join(', ')}

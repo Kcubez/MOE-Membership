@@ -30,9 +30,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "update_id"
-                ],
+                "required": ["update_id"],
                 "properties": {
                   "update_id": {
                     "type": "integer"
@@ -68,20 +66,14 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "initData"
-                ],
+                "required": ["initData"],
                 "properties": {
                   "initData": {
                     "type": "string"
                   },
                   "action": {
                     "type": "string",
-                    "enum": [
-                      "qr",
-                      "plan",
-                      "history"
-                    ]
+                    "enum": ["qr", "plan", "history"]
                   },
                   "replaceExisting": {
                     "type": "boolean",
@@ -133,23 +125,16 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "status",
-                    "service"
-                  ],
+                  "required": ["status", "service"],
                   "additionalProperties": false,
                   "properties": {
                     "status": {
                       "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
+                      "enum": ["ok"]
                     },
                     "service": {
                       "type": "string",
-                      "enum": [
-                        "moe-api"
-                      ]
+                      "enum": ["moe-api"]
                     }
                   }
                 },
@@ -202,9 +187,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "mobile"
-              ]
+              "enum": ["mobile"]
             }
           }
         ],
@@ -259,9 +242,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "mobile"
-              ]
+              "enum": ["mobile"]
             }
           }
         ],
@@ -323,9 +304,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "mobile"
-              ]
+              "enum": ["mobile"]
             }
           }
         ],
@@ -351,15 +330,11 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "success"
-                  ],
+                  "required": ["success"],
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     }
                   }
                 }
@@ -389,9 +364,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "mobile"
-              ]
+              "enum": ["mobile"]
             }
           }
         ],
@@ -461,22 +434,15 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "success",
-                    "signInRequired"
-                  ],
+                  "required": ["success", "signInRequired"],
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "signInRequired": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     }
                   }
                 }
@@ -561,10 +527,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "currentPassword",
-                  "newPassword"
-                ],
+                "required": ["currentPassword", "newPassword"],
                 "properties": {
                   "currentPassword": {
                     "type": "string",
@@ -605,10 +568,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "user",
-                    "created"
-                  ],
+                  "required": ["user", "created"],
                   "properties": {
                     "user": {
                       "$ref": "#/components/schemas/AccountSummary"
@@ -700,44 +660,28 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "name",
-                  "temporaryPassword",
-                  "role"
-                ],
+                "required": ["name", "temporaryPassword", "role"],
                 "oneOf": [
                   {
-                    "required": [
-                      "phone"
-                    ],
+                    "required": ["phone"],
                     "properties": {
                       "role": {
-                        "enum": [
-                          "member"
-                        ]
+                        "enum": ["member"]
                       }
                     },
                     "not": {
-                      "required": [
-                        "email"
-                      ]
+                      "required": ["email"]
                     }
                   },
                   {
-                    "required": [
-                      "email"
-                    ],
+                    "required": ["email"],
                     "properties": {
                       "role": {
-                        "enum": [
-                          "admin"
-                        ]
+                        "enum": ["admin"]
                       }
                     },
                     "not": {
-                      "required": [
-                        "phone"
-                      ]
+                      "required": ["phone"]
                     }
                   }
                 ],
@@ -762,10 +706,7 @@
                   },
                   "role": {
                     "type": "string",
-                    "enum": [
-                      "member",
-                      "admin"
-                    ]
+                    "enum": ["member", "admin"]
                   }
                 }
               }
@@ -815,11 +756,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "super_admin",
-                "admin",
-                "member"
-              ]
+              "enum": ["super_admin", "admin", "member"]
             }
           },
           {
@@ -827,10 +764,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "true",
-                "false"
-              ]
+              "enum": ["true", "false"]
             }
           }
         ],
@@ -841,10 +775,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "items",
-                    "nextCursor"
-                  ],
+                  "required": ["items", "nextCursor"],
                   "properties": {
                     "items": {
                       "type": "array",
@@ -890,15 +821,11 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "success"
-                  ],
+                  "required": ["success"],
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     }
                   }
                 }
@@ -993,11 +920,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "temporaryPassword",
-                  "reason",
-                  "identityVerified"
-                ],
+                "required": ["temporaryPassword", "reason", "identityVerified"],
                 "properties": {
                   "temporaryPassword": {
                     "type": "string",
@@ -1012,9 +935,7 @@
                   },
                   "identityVerified": {
                     "type": "boolean",
-                    "enum": [
-                      true
-                    ]
+                    "enum": [true]
                   }
                 }
               }
@@ -1043,9 +964,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "user"
-                  ],
+                  "required": ["user"],
                   "properties": {
                     "user": {
                       "$ref": "#/components/schemas/AccountSummary"
@@ -1143,21 +1062,14 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "enabled",
-                  "role",
-                  "reason"
-                ],
+                "required": ["enabled", "role", "reason"],
                 "properties": {
                   "enabled": {
                     "type": "boolean"
                   },
                   "role": {
                     "type": "string",
-                    "enum": [
-                      "member",
-                      "admin"
-                    ]
+                    "enum": ["member", "admin"]
                   },
                   "reason": {
                     "type": "string",
@@ -1255,10 +1167,7 @@
                       }
                     },
                     "nextCursor": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": ["string", "null"]
                     }
                   }
                 }
@@ -1332,9 +1241,7 @@
             "name": "trash",
             "schema": {
               "type": "string",
-              "enum": [
-                "true"
-              ]
+              "enum": ["true"]
             },
             "description": "List only trashed plans. Omit to exclude Trash."
           },
@@ -1371,10 +1278,7 @@
             "name": "status",
             "schema": {
               "type": "string",
-              "enum": [
-                "Active",
-                "Inactive"
-              ]
+              "enum": ["Active", "Inactive"]
             }
           },
           {
@@ -1382,11 +1286,7 @@
             "name": "programType",
             "schema": {
               "type": "string",
-              "enum": [
-                "Training and Event",
-                "Membership",
-                "Advisor"
-              ]
+              "enum": ["Training and Event", "Membership", "Advisor"]
             }
           },
           {
@@ -1394,9 +1294,7 @@
             "name": "configured",
             "schema": {
               "type": "string",
-              "enum": [
-                "true"
-              ]
+              "enum": ["true"]
             }
           }
         ]
@@ -1839,11 +1737,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "archived",
-                  "version",
-                  "reason"
-                ],
+                "required": ["archived", "version", "reason"],
                 "properties": {
                   "archived": {
                     "type": "boolean"
@@ -1894,19 +1788,11 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "action",
-                  "version",
-                  "reason"
-                ],
+                "required": ["action", "version", "reason"],
                 "properties": {
                   "action": {
                     "type": "string",
-                    "enum": [
-                      "move",
-                      "restore",
-                      "delete"
-                    ]
+                    "enum": ["move", "restore", "delete"]
                   },
                   "version": {
                     "type": "integer",
@@ -1929,15 +1815,11 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "success"
-                  ],
+                  "required": ["success"],
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     }
                   }
                 }
@@ -2095,10 +1977,7 @@
                       }
                     },
                     "nextCursor": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": ["string", "null"]
                     }
                   }
                 }
@@ -2782,10 +2661,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "version",
-                  "reason"
-                ],
+                "required": ["version", "reason"],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -2936,10 +2812,7 @@
                       }
                     },
                     "nextCursor": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": ["string", "null"]
                     }
                   }
                 }
@@ -3150,10 +3023,7 @@
                       }
                     },
                     "nextCursor": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": ["string", "null"]
                     }
                   }
                 }
@@ -3276,9 +3146,7 @@
             "name": "legacy",
             "schema": {
               "type": "string",
-              "enum": [
-                "true"
-              ]
+              "enum": ["true"]
             },
             "description": "Only preserved single-date legacy events."
           }
@@ -4081,10 +3949,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "version",
-                  "reason"
-                ],
+                "required": ["version", "reason"],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -4366,10 +4231,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "effective",
-                "cancelled"
-              ]
+              "enum": ["effective", "cancelled"]
             }
           },
           {
@@ -4377,10 +4239,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "scan",
-                "backfill"
-              ]
+              "enum": ["scan", "backfill"]
             }
           },
           {
@@ -4427,10 +4286,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "items",
-                    "nextCursor"
-                  ],
+                  "required": ["items", "nextCursor"],
                   "properties": {
                     "items": {
                       "type": "array",
@@ -4512,10 +4368,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "effective",
-                "cancelled"
-              ]
+              "enum": ["effective", "cancelled"]
             }
           },
           {
@@ -4523,10 +4376,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "scan",
-                "backfill"
-              ]
+              "enum": ["scan", "backfill"]
             }
           },
           {
@@ -4573,10 +4423,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "items",
-                    "nextCursor"
-                  ],
+                  "required": ["items", "nextCursor"],
                   "properties": {
                     "items": {
                       "type": "array",
@@ -4658,10 +4505,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "effective",
-                "cancelled"
-              ]
+              "enum": ["effective", "cancelled"]
             }
           },
           {
@@ -4669,10 +4513,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "scan",
-                "backfill"
-              ]
+              "enum": ["scan", "backfill"]
             }
           },
           {
@@ -4712,10 +4553,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "items",
-                    "nextCursor"
-                  ],
+                  "required": ["items", "nextCursor"],
                   "properties": {
                     "items": {
                       "type": "array",
@@ -4843,9 +4681,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "reason"
-                ],
+                "required": ["reason"],
                 "properties": {
                   "reason": {
                     "type": "string",
@@ -4914,10 +4750,7 @@
                       }
                     },
                     "nextCursor": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": ["string", "null"]
                     }
                   }
                 }
@@ -4991,9 +4824,7 @@
             "name": "trash",
             "schema": {
               "type": "string",
-              "enum": [
-                "true"
-              ]
+              "enum": ["true"]
             },
             "description": "List only trashed plans. Omit to exclude Trash."
           },
@@ -5030,10 +4861,7 @@
             "name": "status",
             "schema": {
               "type": "string",
-              "enum": [
-                "Active",
-                "Inactive"
-              ]
+              "enum": ["Active", "Inactive"]
             }
           },
           {
@@ -5041,11 +4869,7 @@
             "name": "programType",
             "schema": {
               "type": "string",
-              "enum": [
-                "Training and Event",
-                "Membership",
-                "Advisor"
-              ]
+              "enum": ["Training and Event", "Membership", "Advisor"]
             }
           },
           {
@@ -5053,9 +4877,7 @@
             "name": "configured",
             "schema": {
               "type": "string",
-              "enum": [
-                "true"
-              ]
+              "enum": ["true"]
             }
           }
         ]
@@ -5358,11 +5180,7 @@
                   },
                   "programType": {
                     "type": "string",
-                    "enum": [
-                      "Training and Event",
-                      "Membership",
-                      "Advisor"
-                    ]
+                    "enum": ["Training and Event", "Membership", "Advisor"]
                   },
                   "eligibleCount": {
                     "type": "integer",
@@ -5387,10 +5205,7 @@
                   },
                   "status": {
                     "type": "string",
-                    "enum": [
-                      "Active",
-                      "Inactive"
-                    ]
+                    "enum": ["Active", "Inactive"]
                   },
                   "name": {
                     "type": "string",
@@ -5417,11 +5232,7 @@
                   },
                   "attendanceType": {
                     "type": "string",
-                    "enum": [
-                      "Online",
-                      "Offline",
-                      "Zoom"
-                    ]
+                    "enum": ["Online", "Offline", "Zoom"]
                   }
                 },
                 "required": [
@@ -5544,11 +5355,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "archived",
-                  "version",
-                  "reason"
-                ],
+                "required": ["archived", "version", "reason"],
                 "properties": {
                   "archived": {
                     "type": "boolean"
@@ -5599,19 +5406,11 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "action",
-                  "version",
-                  "reason"
-                ],
+                "required": ["action", "version", "reason"],
                 "properties": {
                   "action": {
                     "type": "string",
-                    "enum": [
-                      "move",
-                      "restore",
-                      "delete"
-                    ]
+                    "enum": ["move", "restore", "delete"]
                   },
                   "version": {
                     "type": "integer",
@@ -5634,15 +5433,11 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "success"
-                  ],
+                  "required": ["success"],
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     }
                   }
                 }
@@ -5800,10 +5595,7 @@
                       }
                     },
                     "nextCursor": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": ["string", "null"]
                     }
                   }
                 }
@@ -6384,12 +6176,7 @@
                   },
                   "paymentMethod": {
                     "type": "string",
-                    "enum": [
-                      "Cash",
-                      "Bank Transfer",
-                      "Card",
-                      "Other"
-                    ]
+                    "enum": ["Cash", "Bank Transfer", "Card", "Other"]
                   },
                   "paymentReference": {
                     "type": "string",
@@ -6528,10 +6315,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "version",
-                  "reason"
-                ],
+                "required": ["version", "reason"],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -6682,10 +6466,7 @@
                       }
                     },
                     "nextCursor": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "type": ["string", "null"]
                     }
                   }
                 }
@@ -6995,10 +6776,7 @@
             "name": "active",
             "schema": {
               "type": "string",
-              "enum": [
-                "true",
-                "false"
-              ]
+              "enum": ["true", "false"]
             }
           }
         ]
@@ -7206,11 +6984,7 @@
                     "type": "boolean"
                   }
                 },
-                "required": [
-                  "name",
-                  "version",
-                  "active"
-                ],
+                "required": ["name", "version", "active"],
                 "additionalProperties": false
               }
             }
@@ -7553,11 +7327,7 @@
                   },
                   "status": {
                     "type": "string",
-                    "enum": [
-                      "Scheduled",
-                      "Open",
-                      "Closed"
-                    ]
+                    "enum": ["Scheduled", "Open", "Closed"]
                   },
                   "reason": {
                     "type": "string",
@@ -7565,11 +7335,7 @@
                     "maxLength": 500
                   }
                 },
-                "required": [
-                  "version",
-                  "status",
-                  "reason"
-                ],
+                "required": ["version", "status", "reason"],
                 "additionalProperties": false
               }
             }
@@ -7679,11 +7445,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "staffIds",
-                  "version",
-                  "reason"
-                ],
+                "required": ["staffIds", "version", "reason"],
                 "properties": {
                   "staffIds": {
                     "type": "array",
@@ -7929,9 +7691,7 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "file"
-                ],
+                "required": ["file"],
                 "properties": {
                   "file": {
                     "type": "string",
@@ -8070,10 +7830,7 @@
       "ConsoleCredentials": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "email",
-          "password"
-        ],
+        "required": ["email", "password"],
         "properties": {
           "email": {
             "type": "string",
@@ -8087,25 +7844,18 @@
           },
           "portal": {
             "type": "string",
-            "enum": [
-              "console"
-            ]
+            "enum": ["console"]
           }
         }
       },
       "Credentials": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "phone",
-          "password"
-        ],
+        "required": ["phone", "password"],
         "properties": {
           "portal": {
             "type": "string",
-            "enum": [
-              "member"
-            ],
+            "enum": ["member"],
             "description": "Optional for member phone login. Super Admin and Admin must use ConsoleCredentials."
           },
           "phone": {
@@ -8122,11 +7872,7 @@
       "Signup": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "name",
-          "phone",
-          "password"
-        ],
+        "required": ["name", "phone", "password"],
         "properties": {
           "name": {
             "type": "string",
@@ -8145,13 +7891,7 @@
       },
       "MemberIdentity": {
         "type": "object",
-        "required": [
-          "id",
-          "name",
-          "phone",
-          "role",
-          "mustChangePassword"
-        ],
+        "required": ["id", "name", "phone", "role", "mustChangePassword"],
         "properties": {
           "id": {
             "type": "string"
@@ -8170,11 +7910,7 @@
           },
           "role": {
             "type": "string",
-            "enum": [
-              "member",
-              "admin",
-              "super_admin"
-            ]
+            "enum": ["member", "admin", "super_admin"]
           },
           "mustChangePassword": {
             "type": "boolean"
@@ -8183,9 +7919,7 @@
       },
       "AuthIdentity": {
         "type": "object",
-        "required": [
-          "user"
-        ],
+        "required": ["user"],
         "properties": {
           "user": {
             "$ref": "#/components/schemas/MemberIdentity"
@@ -8199,13 +7933,7 @@
       "MemberProfile": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "userId",
-          "memberNumber",
-          "name",
-          "phone",
-          "language"
-        ],
+        "required": ["userId", "memberNumber", "name", "phone", "language"],
         "properties": {
           "userId": {
             "type": "string"
@@ -8222,10 +7950,7 @@
           },
           "language": {
             "type": "string",
-            "enum": [
-              "en",
-              "my"
-            ]
+            "enum": ["en", "my"]
           }
         }
       },
@@ -8258,11 +7983,7 @@
           },
           "role": {
             "type": "string",
-            "enum": [
-              "member",
-              "admin",
-              "super_admin"
-            ]
+            "enum": ["member", "admin", "super_admin"]
           },
           "enabled": {
             "type": "boolean"
@@ -8274,11 +7995,7 @@
       },
       "AccountOperationError": {
         "type": "object",
-        "required": [
-          "statusCode",
-          "code",
-          "message"
-        ],
+        "required": ["statusCode", "code", "message"],
         "properties": {
           "statusCode": {
             "type": "integer"
@@ -8304,12 +8021,7 @@
       "PlanInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "name",
-          "description",
-          "benefits",
-          "reason"
-        ],
+        "required": ["name", "description", "benefits", "reason"],
         "properties": {
           "name": {
             "type": "string",
@@ -8377,13 +8089,7 @@
       },
       "MembershipStatus": {
         "type": "string",
-        "enum": [
-          "Cancelled",
-          "Completed",
-          "Expired",
-          "Upcoming",
-          "Active"
-        ]
+        "enum": ["Cancelled", "Completed", "Expired", "Upcoming", "Active"]
       },
       "Plan": {
         "type": "object",
@@ -8411,10 +8117,7 @@
             "type": "string"
           },
           "trashedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "archived": {
@@ -8448,11 +8151,7 @@
           },
           "programType": {
             "type": "string",
-            "enum": [
-              "Training and Event",
-              "Membership",
-              "Advisor"
-            ]
+            "enum": ["Training and Event", "Membership", "Advisor"]
           },
           "eligibleCount": {
             "type": "integer",
@@ -8466,10 +8165,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "Active",
-              "Inactive"
-            ]
+            "enum": ["Active", "Inactive"]
           },
           "category": {
             "$ref": "#/components/schemas/Category",
@@ -8477,11 +8173,7 @@
           },
           "attendanceType": {
             "type": "string",
-            "enum": [
-              "Online",
-              "Offline",
-              "Zoom"
-            ],
+            "enum": ["Online", "Offline", "Zoom"],
             "nullable": true
           }
         }
@@ -8555,10 +8247,7 @@
                 "type": "string"
               },
               "profile": {
-                "type": [
-                  "object",
-                  "null"
-                ],
+                "type": ["object", "null"],
                 "properties": {
                   "memberNumber": {
                     "type": "integer"
@@ -8568,23 +8257,14 @@
             }
           },
           "cancelledAt": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "cancellationReason": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "renewedFromId": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "programTypeSnapshot": {
             "type": "string",
@@ -8612,11 +8292,7 @@
                   "format": "date"
                 }
               },
-              "required": [
-                "id",
-                "name",
-                "date"
-              ],
+              "required": ["id", "name", "date"],
               "additionalProperties": false
             }
           },
@@ -8675,16 +8351,10 @@
             "format": "date-time"
           },
           "before": {
-            "type": [
-              "object",
-              "null"
-            ]
+            "type": ["object", "null"]
           },
           "after": {
-            "type": [
-              "object",
-              "null"
-            ]
+            "type": ["object", "null"]
           }
         }
       },
@@ -8828,11 +8498,7 @@
       "SessionStateChange": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "open",
-          "version",
-          "reason"
-        ],
+        "required": ["open", "version", "reason"],
         "properties": {
           "open": {
             "type": "boolean"
@@ -8851,11 +8517,7 @@
       "SessionStaffChange": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "staffIds",
-          "version",
-          "reason"
-        ],
+        "required": ["staffIds", "version", "reason"],
         "properties": {
           "staffIds": {
             "type": "array",
@@ -8880,11 +8542,7 @@
       },
       "QrMetadata": {
         "type": "object",
-        "required": [
-          "userId",
-          "version",
-          "updatedAt"
-        ],
+        "required": ["userId", "version", "updatedAt"],
         "properties": {
           "userId": {
             "type": "string"
@@ -8938,10 +8596,7 @@
       "CheckInInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "requestId",
-          "qrPayload"
-        ],
+        "required": ["requestId", "qrPayload"],
         "properties": {
           "requestId": {
             "type": "string",
@@ -8969,11 +8624,7 @@
         "properties": {
           "outcome": {
             "type": "string",
-            "enum": [
-              "CHECKED_IN",
-              "ALREADY_CHECKED_IN",
-              "CANCELLED"
-            ]
+            "enum": ["CHECKED_IN", "ALREADY_CHECKED_IN", "CANCELLED"]
           },
           "replayed": {
             "type": "boolean"
@@ -9073,17 +8724,11 @@
           },
           "method": {
             "type": "string",
-            "enum": [
-              "scan",
-              "backfill"
-            ]
+            "enum": ["scan", "backfill"]
           },
           "status": {
             "type": "string",
-            "enum": [
-              "effective",
-              "cancelled"
-            ]
+            "enum": ["effective", "cancelled"]
           },
           "member": {
             "type": "object",
@@ -9165,12 +8810,7 @@
       "BackfillInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "requestId",
-          "userId",
-          "occurredAt",
-          "reason"
-        ],
+        "required": ["requestId", "userId", "occurredAt", "reason"],
         "properties": {
           "requestId": {
             "type": "string",
@@ -9205,10 +8845,7 @@
         "properties": {
           "outcome": {
             "type": "string",
-            "enum": [
-              "CANCELLED",
-              "ALREADY_CANCELLED"
-            ]
+            "enum": ["CANCELLED", "ALREADY_CANCELLED"]
           },
           "attendanceId": {
             "type": "string"
@@ -9219,11 +8856,7 @@
           },
           "cancellation": {
             "type": "object",
-            "required": [
-              "at",
-              "reason",
-              "by"
-            ],
+            "required": ["at", "reason", "by"],
             "properties": {
               "at": {
                 "type": "string",
@@ -9234,10 +8867,7 @@
               },
               "by": {
                 "type": "object",
-                "required": [
-                  "id",
-                  "name"
-                ],
+                "required": ["id", "name"],
                 "properties": {
                   "id": {
                     "type": "string"
@@ -9251,12 +8881,7 @@
           },
           "membership": {
             "type": "object",
-            "required": [
-              "id",
-              "totalVisits",
-              "usedVisits",
-              "remainingVisits"
-            ],
+            "required": ["id", "totalVisits", "usedVisits", "remainingVisits"],
             "properties": {
               "id": {
                 "type": "string"
@@ -9287,9 +8912,7 @@
             "maxLength": 300
           }
         },
-        "required": [
-          "name"
-        ],
+        "required": ["name"],
         "additionalProperties": false
       },
       "Category": {
@@ -9319,13 +8942,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "description",
-          "active",
-          "version"
-        ],
+        "required": ["id", "name", "description", "active", "version"],
         "additionalProperties": false
       },
       "ProgramInput": {
@@ -9336,11 +8953,7 @@
           },
           "programType": {
             "type": "string",
-            "enum": [
-              "Training and Event",
-              "Membership",
-              "Advisor"
-            ]
+            "enum": ["Training and Event", "Membership", "Advisor"]
           },
           "eligibleCount": {
             "type": "integer",
@@ -9365,10 +8978,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "Active",
-              "Inactive"
-            ]
+            "enum": ["Active", "Inactive"]
           },
           "name": {
             "type": "string",
@@ -9391,11 +9001,7 @@
           },
           "attendanceType": {
             "type": "string",
-            "enum": [
-              "Online",
-              "Offline",
-              "Zoom"
-            ]
+            "enum": ["Online", "Offline", "Zoom"]
           }
         },
         "required": [
@@ -9443,11 +9049,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "Scheduled",
-              "Open",
-              "Closed"
-            ],
+            "enum": ["Scheduled", "Open", "Closed"],
             "default": "Scheduled"
           },
           "staffIds": {
@@ -9466,9 +9068,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "date"
-              ],
+              "required": ["date"],
               "properties": {
                 "date": {
                   "type": "string",
@@ -9560,11 +9160,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "Scheduled",
-              "Open",
-              "Closed"
-            ]
+            "enum": ["Scheduled", "Open", "Closed"]
           },
           "version": {
             "type": "integer"
@@ -9673,12 +9269,7 @@
           },
           "paymentMethod": {
             "type": "string",
-            "enum": [
-              "Cash",
-              "Bank Transfer",
-              "Card",
-              "Other"
-            ]
+            "enum": ["Cash", "Bank Transfer", "Card", "Other"]
           },
           "paymentReference": {
             "type": "string",
