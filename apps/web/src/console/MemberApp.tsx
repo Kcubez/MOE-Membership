@@ -74,10 +74,12 @@ export function MemberApp({
       () => memberSection(window.location.pathname) || 'overview',
     ),
     [revision, setRevision] = useState(0),
-    [busy, setBusy] = useState(false),
+    [busy, setBusy] = useState(true),
     [error, setError] = useState(''),
     [profile, setProfile] = useState<MemberProfile>(),
     [qr, setQr] = useState<QR>(),
+    [qrLoading, setQrLoading] = useState(false),
+    [qrError, setQrError] = useState(''),
     [memberships, setMemberships] = useState<Membership[]>([]),
     [history, setHistory] = useState<AttendanceRecord[]>([]),
     [membershipCursor, setMembershipCursor] = useState<string | null>(null),
@@ -117,17 +119,25 @@ export function MemberApp({
   useEffect(() => {
     if (section !== 'qr' || user.mustChangePassword) {
       setQr(undefined);
+      setQrLoading(false);
       return;
     }
     const c = new AbortController();
     setQr(undefined);
+    setQrLoading(true);
+    setQrError('');
     call<QR>('/members/me/qr', { signal: c.signal })
-      .then(setQr)
+      .then((value) => {
+        if (!c.signal.aborted) setQr(value);
+      })
       .catch((e) => {
         if (!c.signal.aborted) {
-          setError(messageOf(e));
+          setQrError(messageOf(e));
           onAuthError(e);
         }
+      })
+      .finally(() => {
+        if (!c.signal.aborted) setQrLoading(false);
       });
     return () => c.abort();
   }, [section, revision, user.mustChangePassword, onAuthError]);
@@ -301,8 +311,10 @@ export function MemberApp({
                   {t('Retry')}
                 </button>
               )}
-              {busy && !profile ? (
-                <Skeleton />
+              {!profile ? (
+                busy ? (
+                  <Skeleton />
+                ) : null
               ) : (
                 <>
                   {section === 'overview' && (
@@ -326,7 +338,9 @@ export function MemberApp({
                   )}
                   {section === 'qr' && (
                     <section className="c-panel member-card member-qr-card">
-                      {qr ? (
+                      {qrLoading ? (
+                        <Skeleton kind="details" />
+                      ) : qr ? (
                         <>
                           <Code payload={qr.payload} />
                           <h2>{qr.name}</h2>
@@ -334,11 +348,13 @@ export function MemberApp({
                           <p>{t('Show this QR to admin at your meetup.')}</p>
                         </>
                       ) : (
-                        <p>{t('QR temporarily unavailable')}</p>
+                        <Alert>
+                          {t(qrError || 'QR temporarily unavailable')}
+                        </Alert>
                       )}
                       <button
                         className="c-button secondary"
-                        disabled={busy}
+                        disabled={busy || qrLoading}
                         onClick={() => setRevision((v) => v + 1)}
                       >
                         {t('Refresh QR')}

@@ -2495,3 +2495,243 @@ html[lang='my'] .c-table {
   gap: 8px;
   padding-right: 10px;
 }
+
+.c-checkin-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.c-checkin-modes > button {
+  flex: 1;
+}
+.c-manual-checkin {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.c-manual-checkin > label {
+  display: grid;
+  gap: 8px;
+}
+.c-manual-checkin input,
+.c-manual-checkin textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.c-manual-members {
+  display: grid;
+  gap: 10px;
+  max-height: 360px;
+  overflow: auto;
+}
+.c-manual-member {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  background: white;
+  color: var(--c-ink);
+  padding: 14px;
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.c-manual-member span,
+.c-manual-member small {
+  color: var(--c-muted);
+}
+.c-manual-member.is-selected {
+  border-color: var(--c-orange);
+  background: var(--c-soft);
+}
+.c-manual-member:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.c-manual-member:focus-visible {
+  outline: 2px solid var(--c-orange);
+  outline-offset: -3px;
+}
+
+.c-combobox-floating {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.c-combobox-floating > input {
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+.c-combobox-floating .c-combobox-options {
+  min-height: 0;
+  max-height: none;
+  flex: 1;
+  overflow: auto;
+}
+.c-scanner-grid.is-manual {
+  grid-template-columns: minmax(0, 1fr);
+}
+.c-manual-checkin.has-selection {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.c-manual-search {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.c-manual-search > label {
+  display: grid;
+  gap: 8px;
+}
+.c-manual-search > .c-button {
+  justify-self: end;
+}
+.c-manual-confirm {
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+}
+.c-manual-confirm-heading h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.c-manual-confirm-heading p {
+  font-size: 13px;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+.c-manual-confirm-heading button {
+  margin-top: 4px;
+}
+.c-manual-checkin .c-manual-member {
+  padding: 12px;
+}
+@media (max-width: 700px) {
+  .c-manual-checkin.has-selection {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .c-manual-confirm {
+    padding: 14px;
+  }
+}
+
+.c-admin-floating-menu {
+  margin: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 12px;
+}
+.c-admin-floating-menu > label {
+  display: grid;
+  gap: 6px;
+}
+.c-admin-floating-menu input[type='search'] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.c-admin-floating-menu small {
+  color: var(--c-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.c-combobox-floating input[type='search']:focus-visible {
+  outline: 2px solid var(--c-orange);
+  outline-offset: 1px;
+}
+
+/* Portaled search inputs need their own styles outside .c-form. */
+.console-ui
+  :is(.c-combobox-floating, .c-admin-floating-menu)
+  input[type='search'] {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  height: 38px;
+  box-sizing: border-box;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--c-ink);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.console-ui
+  :is(.c-combobox-floating, .c-admin-floating-menu)
+  input[type='search']::placeholder {
+  color: #a3abb7;
+}
+.console-ui
+  :is(.c-combobox-floating, .c-admin-floating-menu)
+  input[type='search']:focus-visible {
+  outline: 2px solid #f7b47e;
+  outline-offset: 1px;
+}
+.c-combobox-floating {
+  padding: 7px;
+}
+.c-combobox-floating .c-select-option {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.c-combobox-floating .c-combobox-options {
+  margin-top: 5px;
+}
+@media (max-width: 600px) {
+  .console-ui
+    :is(.c-combobox-floating, .c-admin-floating-menu)
+    input[type='search'] {
+    font-size: 16px;
+    min-height: 42px;
+    height: 42px;
+  }
+  .c-combobox-floating .c-select-option {
+    min-height: 42px;
+  }
+}
+
+.c-manual-confirm .c-button[aria-busy='true']:disabled {
+  opacity: 1;
+  cursor: wait;
+}
+.c-manual-member.is-selected:disabled {
+  opacity: 1;
+}
+.c-scan-result {
+  scroll-margin-top: 100px;
+}
+
+/* Native disabled fieldsets freeze dialog edits without changing form layout. */
+.c-dialog-fields {
+  display: contents;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.c-dialog .c-button[aria-busy='true']:disabled {
+  opacity: 1;
+  cursor: wait;
+}
+.c-dialog .c-button:has(.c-spinner):disabled {
+  opacity: 1;
+  cursor: wait;
+}

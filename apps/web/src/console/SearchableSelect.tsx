@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 import { useText } from './i18n';
 type Option = { value: string; text: ReactNode; disabled?: boolean };
@@ -41,16 +49,61 @@ export function SearchableSelect({
   const labels = useRef(new Map<string, ReactNode>());
   for (const option of options)
     if (option.value) labels.current.set(option.value, option.text);
+  const menu = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({
+    top: 0,
+    left: 0,
+    width: 0,
+    maxHeight: 320,
+    transform: 'none',
+  });
   const listId = useId();
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const rect = trigger.current?.getBoundingClientRect();
+      if (!rect) return;
+      const viewport = window.visualViewport;
+      const bottom =
+        (viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight);
+      const below = bottom - rect.bottom - 12;
+      const above = rect.top - (viewport?.offsetTop || 0) - 12;
+      const up = below < 220 && above > below;
+      const maxHeight = Math.min(320, Math.max(120, up ? above : below));
+      setPosition({
+        top: up ? rect.top - 6 : rect.bottom + 6,
+        transform: up ? 'translateY(-100%)' : 'none',
+        left: Math.max(
+          8,
+          Math.min(rect.left, window.innerWidth - rect.width - 8),
+        ),
+        width: Math.min(rect.width, window.innerWidth - 16),
+        maxHeight,
+      });
+    };
+    place();
+    window.addEventListener('resize', place);
+    document.addEventListener('scroll', place, true);
+    window.visualViewport?.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('resize', place);
+      document.removeEventListener('scroll', place, true);
+      window.visualViewport?.removeEventListener('resize', place);
+    };
+  }, [open]);
   const choices = options.filter((o) => o.value && !o.disabled);
   useEffect(() => {
     setActive(-1);
   }, [searchValue, loading]);
   useEffect(() => {
     if (!open) return;
-    input.current?.focus();
+    input.current?.focus({ preventScroll: true });
     const outside = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+      if (
+        !root.current?.contains(e.target as Node) &&
+        !menu.current?.contains(e.target as Node)
+      )
+        setOpen(false);
     };
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
@@ -105,88 +158,97 @@ export function SearchableSelect({
         </span>
         <ChevronDownIcon />
       </button>
-      {open && (
-        <div className="c-combobox-menu">
-          <input
-            ref={input}
-            type="search"
-            role="combobox"
-            aria-label={
-              aria['aria-label']
-                ? `${t('Search')}: ${aria['aria-label']}`
-                : t('Search')
-            }
-            aria-expanded="true"
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={
-              active >= 0 ? `${listId}-${active}` : undefined
-            }
-            placeholder={t('Search')}
-            value={searchValue}
-            maxLength={120}
-            onChange={(e) => onSearchChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                e.preventDefault();
-                const next = choices.length
-                  ? (active +
-                      (e.key === 'ArrowDown' ? 1 : -1) +
-                      choices.length) %
-                    choices.length
-                  : -1;
-                setActive(next);
-                document
-                  .getElementById(`${listId}-${next}`)
-                  ?.scrollIntoView({ block: 'nearest' });
-              }
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                if (!loading && choices[active]) choose(choices[active]);
-              }
-              if (e.key === 'Tab') setOpen(false);
-            }}
-          />
+      {open &&
+        createPortal(
           <div
-            id={listId}
-            role="listbox"
-            aria-label={aria['aria-label']}
-            aria-busy={loading}
-            className="c-combobox-options"
+            ref={menu}
+            className="c-combobox-menu c-combobox-floating"
+            style={{ position: 'fixed', ...position, zIndex: 1000 }}
+            onClick={(e) => e.stopPropagation()}
           >
-            {loading ? (
-              <p role="status">{t('Loading…')}</p>
-            ) : choices.length ? (
-              choices.map((o, i) => (
-                <div
-                  key={o.value}
-                  id={`${listId}-${i}`}
-                  role="option"
-                  aria-selected={value === o.value}
-                  className={`c-select-option ${active === i ? 'is-highlighted' : ''}`}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => choose(o)}
-                >
-                  {o.text}
-                  {value === o.value && <CheckIcon />}
-                </div>
-              ))
-            ) : (
-              <p role="status">{t('No results found.')}</p>
-            )}
-          </div>
-          {onLoadMore && (
-            <button
-              type="button"
-              className="c-button secondary small"
-              disabled={loading}
-              onClick={onLoadMore}
+            <input
+              ref={input}
+              type="search"
+              role="combobox"
+              aria-label={
+                aria['aria-label']
+                  ? `${t('Search')}: ${aria['aria-label']}`
+                  : t('Search')
+              }
+              aria-expanded="true"
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                active >= 0 ? `${listId}-${active}` : undefined
+              }
+              placeholder={t('Search')}
+              value={searchValue}
+              maxLength={120}
+              onChange={(e) => onSearchChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  const next = choices.length
+                    ? (active +
+                        (e.key === 'ArrowDown' ? 1 : -1) +
+                        choices.length) %
+                      choices.length
+                    : -1;
+                  setActive(next);
+                  document
+                    .getElementById(`${listId}-${next}`)
+                    ?.scrollIntoView({ block: 'nearest' });
+                }
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (!loading && choices[active]) choose(choices[active]);
+                }
+                if (e.key === 'Tab') setOpen(false);
+              }}
+            />
+            <div
+              id={listId}
+              role="listbox"
+              aria-label={aria['aria-label']}
+              aria-busy={loading}
+              className="c-combobox-options"
             >
-              {t('Load more')}
-            </button>
-          )}
-        </div>
-      )}
+              {loading ? (
+                <p role="status">{t('Loading…')}</p>
+              ) : choices.length ? (
+                choices.map((o, i) => (
+                  <div
+                    key={o.value}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={value === o.value}
+                    className={`c-select-option ${active === i ? 'is-highlighted' : ''}`}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => choose(o)}
+                  >
+                    {o.text}
+                    {value === o.value && <CheckIcon />}
+                  </div>
+                ))
+              ) : (
+                <p role="status">{t('No results found.')}</p>
+              )}
+            </div>
+            {onLoadMore && (
+              <button
+                type="button"
+                className="c-button secondary small"
+                disabled={loading}
+                onClick={onLoadMore}
+              >
+                {t('Load more')}
+              </button>
+            )}
+          </div>,
+          root.current?.closest('dialog') ||
+            root.current?.closest('.console-ui') ||
+            document.body,
+        )}
     </div>
   );
 }

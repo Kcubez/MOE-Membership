@@ -1,6 +1,7 @@
 import { call, type Role } from './client';
 import type { Page } from './catalog';
 export type MeetupSession = {
+  trainingEventId: string | null;
   id: string;
   name: string;
   planId: string;

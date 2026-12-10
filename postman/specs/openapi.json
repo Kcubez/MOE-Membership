@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "MOE Shared API",
-    "version": "0.13.0",
-    "description": "Shared React/Flutter API. Members sign in with phone/password; Super Admin/Admin with email/password. Native clients use X-MOE-Client: mobile and bearer sessions; browsers use trusted-origin HttpOnly cookies. December 2026 adds categories, program-defined attendance-day allowances/pricing, multi-date training events and enrollments selecting individual occurrence dates. Membership/Advisor enrollments need no events. Enrollment allowances are immutable snapshots. Admin sees/operates assigned event occurrences only; Super Admin sees all and alone reads audit. Legacy plans/memberships/sessions paths and stored history remain compatible; unconfigured legacy programs require reviewed setup for new program/enrollment endpoints. Reports/export and online payment processing are not implemented. December 5: mandatory event/category cascades for all program types, program Attendance Type inheritance, event/occurrence times and addresses, event-based enrollment pricing, required payment method and private Bank Transfer proof."
+    "version": "0.14.0",
+    "description": "Shared React/Flutter API. Members sign in with phone/password; Super Admin/Admin with email/password. Native clients use X-MOE-Client: mobile and bearer sessions; browsers use trusted-origin HttpOnly cookies. December 2026 adds categories, program-defined attendance-day allowances/pricing, multi-date training events and enrollments selecting individual occurrence dates. All program types, including Membership/Advisor, require an event for new enrollments. Enrollment allowances are immutable snapshots. Admin sees/operates assigned event occurrences only; Super Admin sees all and alone reads audit. Legacy plans/memberships/sessions paths and stored history remain compatible; unconfigured legacy programs require reviewed setup for new program/enrollment endpoints. Reports/export and online payment processing are not implemented. December 5: mandatory event/category cascades for all program types, program Attendance Type inheritance, event/occurrence times and addresses, event-based enrollment pricing, required payment method and private Bank Transfer proof. December 10 adds today event member search and manual live check-in using the existing atomic attendance workflow."
   },
   "servers": [
     {
@@ -78,7 +78,7 @@
                   "replaceExisting": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Explicitly replace the authenticated member’s previous Telegram connection. Never replaces another member’s connection."
+                    "description": "Explicitly replace the authenticated member\u2019s previous Telegram connection. Never replaces another member\u2019s connection."
                   }
                 }
               }
@@ -1167,7 +1167,8 @@
                       }
                     },
                     "nextCursor": {
-                      "type": ["string", "null"]
+                      "type": "string",
+                      "nullable": true
                     }
                   }
                 }
@@ -1977,7 +1978,8 @@
                       }
                     },
                     "nextCursor": {
-                      "type": ["string", "null"]
+                      "type": "string",
+                      "nullable": true
                     }
                   }
                 }
@@ -2812,7 +2814,8 @@
                       }
                     },
                     "nextCursor": {
-                      "type": ["string", "null"]
+                      "type": "string",
+                      "nullable": true
                     }
                   }
                 }
@@ -3023,7 +3026,8 @@
                       }
                     },
                     "nextCursor": {
-                      "type": ["string", "null"]
+                      "type": "string",
+                      "nullable": true
                     }
                   }
                 }
@@ -4073,7 +4077,7 @@
     },
     "/api/v1/sessions/{id}/check-ins": {
       "post": {
-        "summary": "Record live QR check-in",
+        "summary": "Record live QR or manual check-in",
         "operationId": "recordLiveCheckIn",
         "security": [
           {
@@ -4093,7 +4097,7 @@
             }
           }
         ],
-        "description": "Admin or Super Admin only. Requires open session on its Yangon meetup date. Current QR/account/membership/quota are checked transactionally. Repeat scans consume once. Preserve requestId and exact payload on ambiguous network retries; no automatic new operation. Replays require current authorization and QR but may recover committed results after session closes. Failures disclose no member identity. No backfill/cancellation endpoint in this increment. December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence.",
+        "description": "Admin/Super Admin only. id is the occurrence/session ID, not the parent event ID. Send either {requestId,qrPayload} or {requestId,userId,reason}; mixed payloads are rejected. Manual uses current server time on today Asia/Yangon and records method=manual plus the reason in audit. Both modes share assignment, enabled-member, selected date, validity, quota, capacity and duplicate locks. Preserve the same requestId and payload on network retries. Manual requires no QR; it cannot backdate. Use the separate backfill endpoint for historical corrections.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4239,7 +4243,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["scan", "backfill"]
+              "enum": ["scan", "backfill", "manual"]
             }
           },
           {
@@ -4376,7 +4380,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["scan", "backfill"]
+              "enum": ["scan", "backfill", "manual"]
             }
           },
           {
@@ -4513,7 +4517,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["scan", "backfill"]
+              "enum": ["scan", "backfill", "manual"]
             }
           },
           {
@@ -4734,7 +4738,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -4750,7 +4754,8 @@
                       }
                     },
                     "nextCursor": {
-                      "type": ["string", "null"]
+                      "type": "string",
+                      "nullable": true
                     }
                   }
                 }
@@ -4893,7 +4898,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -4990,7 +4995,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5085,7 +5090,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5265,7 +5270,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5388,7 +5393,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "parameters": [
           {
             "in": "path",
@@ -5474,7 +5479,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, allowance and price. No validity window. Existing enrollment snapshots remain unchanged.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5579,7 +5584,7 @@
             "bearerSession": []
           }
         ],
-        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5595,7 +5600,8 @@
                       }
                     },
                     "nextCursor": {
-                      "type": ["string", "null"]
+                      "type": "string",
+                      "nullable": true
                     }
                   }
                 }
@@ -5719,7 +5725,7 @@
             "bearerSession": []
           }
         ],
-        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5816,7 +5822,7 @@
             "bearerSession": []
           }
         ],
-        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5911,7 +5917,7 @@
             "bearerSession": []
           }
         ],
-        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6049,7 +6055,7 @@
             "bearerSession": []
           }
         ],
-        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6225,7 +6231,7 @@
             "bearerSession": []
           }
         ],
-        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6345,7 +6351,7 @@
             "bearerSession": []
           }
         ],
-        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6450,7 +6456,7 @@
             "bearerSession": []
           }
         ],
-        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6466,7 +6472,8 @@
                       }
                     },
                     "nextCursor": {
-                      "type": ["string", "null"]
+                      "type": "string",
+                      "nullable": true
                     }
                   }
                 }
@@ -6564,7 +6571,7 @@
             "bearerSession": []
           }
         ],
-        "description": "December 2026 enrollment/program flow. Training requires 1..program.eligibleCount assigned occurrence IDs on distinct days. Defaults validity to min/max chosen dates; overrides must include all selected dates. Membership/Advisor require explicit startDate/endDate and no occurrences. Eligible allowance snapshots the program; no per-member override. Reject an existing Active enrollment and overlapping noncancelled periods.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6779,7 +6786,8 @@
               "enum": ["true", "false"]
             }
           }
-        ]
+        ],
+        "description": "Console-only categories: name 2\u201360 characters, unique case-insensitively; optional description max300. PATCH requires version and active; stale updates409."
       },
       "post": {
         "summary": "Create category",
@@ -6873,7 +6881,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Console-only categories: name 2\u201360 characters, unique case-insensitively; optional description max300. PATCH requires version and active; stale updates409."
       }
     },
     "/api/v1/admin/categories/{id}": {
@@ -6999,7 +7008,8 @@
               "type": "string"
             }
           }
-        ]
+        ],
+        "description": "Console-only categories: name 2\u201360 characters, unique case-insensitively; optional description max300. PATCH requires version and active; stale updates409."
       }
     },
     "/api/v1/admin/training-events": {
@@ -7132,7 +7142,7 @@
             }
           }
         ],
-        "description": " December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence."
+        "description": "Category and matching active Program required. Attendance Type inherited. Exactly eligibleCount distinct date objects {date,address?,time?}; eventTime required; price defaults from Program and can be edited. Offline venue required; Online/Zoom meetingLink required. At least one enabled assigned Admin. Admin must include self on create; Super Admin sees all. Event state and assignment writes require version/reason. Legacy capacity retained; hidden from forms."
       },
       "post": {
         "summary": "Create training event",
@@ -7227,7 +7237,7 @@
             }
           }
         },
-        "description": " December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence."
+        "description": "Category and matching active Program required. Attendance Type inherited. Exactly eligibleCount distinct date objects {date,address?,time?}; eventTime required; price defaults from Program and can be edited. Offline venue required; Online/Zoom meetingLink required. At least one enabled assigned Admin. Admin must include self on create; Super Admin sees all. Event state and assignment writes require version/reason. Legacy capacity retained; hidden from forms."
       }
     },
     "/api/v1/admin/training-events/{id}/state": {
@@ -7351,7 +7361,7 @@
             }
           }
         ],
-        "description": " December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence."
+        "description": "Category and matching active Program required. Attendance Type inherited. Exactly eligibleCount distinct date objects {date,address?,time?}; eventTime required; price defaults from Program and can be edited. Offline venue required; Online/Zoom meetingLink required. At least one enabled assigned Admin. Admin must include self on create; Super Admin sees all. Event state and assignment writes require version/reason. Legacy capacity retained; hidden from forms."
       }
     },
     "/api/v1/admin/training-events/{id}/admins": {
@@ -7482,7 +7492,7 @@
             }
           }
         ],
-        "description": " December 2026: ordinary Admins may see and operate assigned event occurrences only; Super Admin sees all. Recheck assignment under locks for writes. New training enrollment check-ins require a selected occurrence and consume one distinct attendance day; capacity is per occurrence."
+        "description": "Category and matching active Program required. Attendance Type inherited. Exactly eligibleCount distinct date objects {date,address?,time?}; eventTime required; price defaults from Program and can be edited. Offline venue required; Online/Zoom meetingLink required. At least one enabled assigned Admin. Admin must include self on create; Super Admin sees all. Event state and assignment writes require version/reason. Legacy capacity retained; hidden from forms."
       }
     },
     "/api/v1/admin/training-events/{id}/audit": {
@@ -7497,7 +7507,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Super Admin only. Admin and Member accounts receive 403. Audit records remain retained for all writes.",
+        "description": "Category and matching active Program required. Attendance Type inherited. Exactly eligibleCount distinct date objects {date,address?,time?}; eventTime required; price defaults from Program and can be edited. Offline venue required; Online/Zoom meetingLink required. At least one enabled assigned Admin. Admin must include self on create; Super Admin sees all. Event state and assignment writes require version/reason. Legacy capacity retained; hidden from forms.",
         "responses": {
           "200": {
             "description": "Success",
@@ -7812,6 +7822,131 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/check-in-members": {
+      "get": {
+        "summary": "Search today\u2019s enrolled members by parent event ID",
+        "operationId": "searchTodayCheckInMembers",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerSession": []
+          }
+        ],
+        "description": "event_id is the parent TrainingEvent ID. Resolves the assigned open occurrence for today Asia/Yangon and returns sessionId for POST /sessions/{id}/check-ins. Search by name, Myanmar phone (09/+959 accepted), or exact MOE member code. Includes already checked-in members even with zero remaining visits, marked checkedIn. Excludes disabled/nonmember accounts, inactive/cancelled/invalid-date enrollments and unselected dates. No private payment data or QR. Results are advisory; writes revalidate eligibility/capacity. limit defaults20 max100; nextCursor is a membership ID. Empty results return200. Inaccessible event404, no today occurrence409, closed409.",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "INVALID_INPUT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN or PASSWORD_CHANGE_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND for unassigned/unknown session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVALID_QR, ACCOUNT_DISABLED, SESSION_CLOSED, SESSION_DATE_MISMATCH, NO_ELIGIBLE_MEMBERSHIP, VISITS_EXHAUSTED or IDEMPOTENCY_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE. Preserve operation identity for retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Today member search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInMemberPage"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8117,8 +8252,9 @@
             "type": "string"
           },
           "trashedAt": {
-            "type": ["string", "null"],
-            "format": "date-time"
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "archived": {
             "type": "boolean"
@@ -8247,24 +8383,28 @@
                 "type": "string"
               },
               "profile": {
-                "type": ["object", "null"],
+                "type": "object",
                 "properties": {
                   "memberNumber": {
                     "type": "integer"
                   }
-                }
+                },
+                "nullable": true
               }
             }
           },
           "cancelledAt": {
-            "type": ["string", "null"],
-            "format": "date-time"
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "cancellationReason": {
-            "type": ["string", "null"]
+            "type": "string",
+            "nullable": true
           },
           "renewedFromId": {
-            "type": ["string", "null"]
+            "type": "string",
+            "nullable": true
           },
           "programTypeSnapshot": {
             "type": "string",
@@ -8351,10 +8491,12 @@
             "format": "date-time"
           },
           "before": {
-            "type": ["object", "null"]
+            "type": "object",
+            "nullable": true
           },
           "after": {
-            "type": ["object", "null"]
+            "type": "object",
+            "nullable": true
           }
         }
       },
@@ -8594,21 +8736,14 @@
         }
       },
       "CheckInInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["requestId", "qrPayload"],
-        "properties": {
-          "requestId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Generate once per deliberate scan; preserve the same ID and payload on ambiguous network retries."
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/QrCheckInInput"
           },
-          "qrPayload": {
-            "type": "string",
-            "maxLength": 256,
-            "description": "Exact member QR payload. Never place in URLs, logs, analytics or persistence."
+          {
+            "$ref": "#/components/schemas/ManualCheckInInput"
           }
-        }
+        ]
       },
       "CheckInResult": {
         "type": "object",
@@ -8724,7 +8859,7 @@
           },
           "method": {
             "type": "string",
-            "enum": ["scan", "backfill"]
+            "enum": ["scan", "backfill", "manual"]
           },
           "status": {
             "type": "string",
@@ -9302,6 +9437,115 @@
         ],
         "additionalProperties": false,
         "description": "All program types require a selected event of that program. Attendance occurrence IDs are optional: absent/empty selects every date of that event; explicit IDs must belong exclusively to that event. Start defaults to today in Asia/Yangon. End >=start and validity includes selected dates. Price defaults from selected event. Bank Transfer requires an unattached proof uploaded by this actor. Other payment methods exclude paymentProofId. Program allowance remains an immutable snapshot. Payment Reference is retained for compatibility but hidden in UI."
+      },
+      "QrCheckInInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requestId", "qrPayload"],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generate once per deliberate scan; preserve the same ID and payload on ambiguous network retries."
+          },
+          "qrPayload": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "Exact member QR payload. Never place in URLs, logs, analytics or persistence."
+          }
+        }
+      },
+      "ManualCheckInInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requestId", "userId", "reason"],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "CheckInMemberPage": {
+        "type": "object",
+        "required": ["eventId", "sessionId", "date", "items", "nextCursor"],
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "capacity": {
+            "type": "integer",
+            "nullable": true
+          },
+          "capacityReached": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "userId",
+                "name",
+                "phone",
+                "memberCode",
+                "membershipId",
+                "remainingVisits",
+                "checkedIn",
+                "attendanceId"
+              ],
+              "properties": {
+                "userId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "phone": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "memberCode": {
+                  "type": "string"
+                },
+                "membershipId": {
+                  "type": "string"
+                },
+                "remainingVisits": {
+                  "type": "integer"
+                },
+                "checkedIn": {
+                  "type": "boolean"
+                },
+                "attendanceId": {
+                  "type": "string",
+                  "nullable": true
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

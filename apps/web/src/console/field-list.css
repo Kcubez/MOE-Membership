@@ -163,3 +163,98 @@
   text-transform: uppercase;
   color: var(--c-orange);
 }
+
+.fl-date-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.fl-form .fl-date-modes label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fl-form .fl-date-modes input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--c-orange);
+}
+.fl-enrollment-dates .c-help {
+  margin: 12px 0;
+  color: var(--c-muted);
+  font-size: 12px;
+}
+.fl-enrollment-date-list {
+  display: grid;
+  gap: 8px;
+  max-height: 290px;
+  overflow: auto;
+}
+.fl-form .fl-date-option {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.fl-form .fl-date-option.is-selected {
+  background: var(--c-soft);
+}
+.fl-form .fl-date-option input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: 0 0 18px;
+  margin: 2px 0 0;
+  accent-color: var(--c-orange);
+}
+.fl-date-option > span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.fl-date-option strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.fl-date-option small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+.fl-date-count {
+  font-size: 12px;
+  color: var(--c-muted);
+  margin: 12px 0 0;
+}
+.fl-form .fl-date-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fl-form .fl-date-modes input[type='radio'] {
+  appearance: auto;
+  flex: 0 0 16px;
+  width: 16px;
+  min-width: 16px;
+  max-width: 16px;
+  height: 16px;
+  min-height: 16px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+@media (max-width: 500px) {
+  .fl-form .fl-date-modes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}

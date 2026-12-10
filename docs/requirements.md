@@ -116,3 +116,7 @@ Training events contain exactly program-count distinct date-only occurrences, co
 ## December 5 approved form update
 
 The owner-confirmed rules in [December 5 form update](december-5-form-update.md) supersede earlier form rules: all enrollment types require one Event; Event Category is required; Program Attendance Type is inherited by Events; event price/time and per-date overrides are supported. Capacity and Payment Reference remain stored but hidden. Bank Transfer requires a private authenticated screenshot. Apply both December 5 migrations and regenerate Prisma before running matching clients.
+
+## December 10 — today member lookup and manual check-in
+
+Console clients search `GET /api/v1/admin/check-in-members?event_id=<parent TrainingEvent ID>&search=<name/phone/member code>`. Results resolve the assigned open occurrence for today Asia/Yangon and return `sessionId`, member `userId`, code, balance and checked-in state. This read is advisory: check-in always revalidates. Live `POST /api/v1/sessions/:id/check-ins` accepts either QR `{requestId,qrPayload}` or manual `{requestId,userId,reason}` with no mixed fields. Both use the same locks, eligibility, duplicate, capacity and quota accounting. Manual records `method=manual` and an audit reason; historical entries still use backfill. Deploy migration `202612100001_manual_check_in` before the matching API. See [Flutter API update](december-10-check-in-api.md).

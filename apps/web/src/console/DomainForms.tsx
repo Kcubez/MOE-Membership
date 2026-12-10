@@ -67,7 +67,7 @@ function useLookup<T extends { id: string }>(path: string, search: string) {
   const [items, setItems] = useState<T[]>([]),
     [next, setNext] = useState<string | null>(null),
     [cursor, setCursor] = useState<{ key: string; value: string }>(),
-    [busy, setBusy] = useState(false),
+    [busy, setBusy] = useState(true),
     [error, setError] = useState(''),
     [retry, setRetry] = useState(0);
   const [applied, setApplied] = useState(search);
@@ -648,6 +648,7 @@ export function EnrollmentDialog({
     [event, setEvent] = useState<TrainingEvent>(),
     [eventSearch, setEventSearch] = useState(''),
     [selected, setSelected] = useState<string[]>([]),
+    [dateMode, setDateMode] = useState<'all' | 'custom'>('all'),
     [start, setStart] = useState(today()),
     [end, setEnd] = useState(''),
     [price, setPrice] = useState(''),
@@ -686,6 +687,7 @@ export function EnrollmentDialog({
   function resetEvent() {
     setEvent(undefined);
     setSelected([]);
+    setDateMode('all');
     setPrice('');
     setStart(today());
     setEnd('');
@@ -694,7 +696,13 @@ export function EnrollmentDialog({
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError('');
-    if (!plan || !memberId || !event) return;
+    if (
+      !plan ||
+      !memberId ||
+      !event ||
+      (dateMode === 'custom' && !selected.length)
+    )
+      return;
     setBusy(true);
     const f = new FormData(e.currentTarget);
     try {
@@ -817,6 +825,7 @@ export function EnrollmentDialog({
               const chosen = events.items.find((e) => e.id === id);
               setEvent(chosen);
               setSelected([]);
+              setDateMode('all');
               setPrice(chosen?.price || '');
               setStart(today());
               setEnd('');
@@ -832,38 +841,87 @@ export function EnrollmentDialog({
           {events.error && <Alert>{events.error}</Alert>}
         </Field>
         {event && (
-          <fieldset className="fl-choices">
-            <legend>Attendance dates (optional)</legend>
-            <p className="c-help">
-              Leave all dates unchecked to include every date of this event.
-            </p>
-            {event.occurrences.map((o) => (
-              <label className="c-check-option" key={o.id}>
+          <fieldset className="fl-choices fl-enrollment-dates">
+            <legend>{t('Attendance dates')}</legend>
+            <div className="fl-date-modes">
+              <label>
                 <input
-                  type="checkbox"
-                  checked={selected.includes(o.id)}
-                  onChange={(e) =>
-                    setSelected((old) =>
-                      e.target.checked
-                        ? [...old, o.id]
-                        : old.filter((id) => id !== o.id),
-                    )
-                  }
+                  type="radio"
+                  name="dateMode"
+                  checked={dateMode === 'all'}
+                  onChange={() => {
+                    setDateMode('all');
+                    setSelected([]);
+                  }}
                 />
-                <span>
-                  {o.meetupDate.slice(0, 10)} ·{' '}
-                  {o.occurrenceTime || event.eventTime || 'Time not set'}
-                  <small>
-                    {o.occurrenceAddress || event.venue || event.meetingLink}
-                  </small>
-                </span>
+                {t('All event dates')}
               </label>
-            ))}
-            <small>
-              {selected.length
-                ? `${selected.length} dates selected`
-                : `All ${event.occurrences.length} dates will be included`}
-            </small>
+              <label>
+                <input
+                  type="radio"
+                  name="dateMode"
+                  checked={dateMode === 'custom'}
+                  onChange={() => {
+                    setDateMode('custom');
+                    setSelected(event.occurrences.map((o) => o.id));
+                  }}
+                />
+                {t('Choose specific dates')}
+              </label>
+            </div>
+            <p className="c-help">
+              {t(
+                dateMode === 'all'
+                  ? 'Every date below will be included.'
+                  : 'Choose at least one date for this enrollment.',
+              )}
+            </p>
+            <div className="fl-enrollment-date-list">
+              {event.occurrences.map((o) => (
+                <label
+                  className={`fl-date-option${dateMode === 'all' || selected.includes(o.id) ? ' is-selected' : ''}`}
+                  key={o.id}
+                >
+                  <input
+                    aria-label={`${t('Attendance date')} ${o.meetupDate.slice(0, 10)}`}
+                    type="checkbox"
+                    disabled={dateMode === 'all'}
+                    checked={dateMode === 'all' || selected.includes(o.id)}
+                    onChange={(e) =>
+                      setSelected((old) =>
+                        e.target.checked
+                          ? [...old, o.id]
+                          : old.filter((id) => id !== o.id),
+                      )
+                    }
+                  />
+                  <span>
+                    <strong>
+                      {new Intl.DateTimeFormat('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                        timeZone: 'UTC',
+                      }).format(new Date(o.meetupDate))}{' '}
+                      ·{' '}
+                      {o.occurrenceTime || event.eventTime || t('Time not set')}
+                    </strong>
+                    <small>
+                      {o.occurrenceAddress || event.venue || event.meetingLink}
+                    </small>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="fl-date-count" role="status">
+              {dateMode === 'all' ? event.occurrences.length : selected.length}{' '}
+              / {event.occurrences.length} {t('dates included')}
+            </p>
+            {dateMode === 'custom' && !selected.length && (
+              <p className="c-help">
+                {t('Choose at least one date for this enrollment.')}
+              </p>
+            )}
           </fieldset>
         )}
         <div className="fl-grid">
@@ -980,7 +1038,13 @@ export function EnrollmentDialog({
           busy={busy}
           onClose={onClose}
           label={item ? 'Renew enrollment' : 'Create enrollment'}
-          disabled={!plan?.eligibleCount || !memberId || !event || !!fileError}
+          disabled={
+            !plan?.eligibleCount ||
+            !memberId ||
+            !event ||
+            !!fileError ||
+            (dateMode === 'custom' && !selected.length)
+          }
         />
       </form>
     </Dialog>

@@ -50,7 +50,8 @@ export function Backfill({
     [userNext, setUserNext] = useState<string | null>(null);
   const [loadingSessions, setLoadingSessions] = useState(true),
     [loadingUsers, setLoadingUsers] = useState(true),
-    [lookupError, setLookupError] = useState(''),
+    [sessionError, setSessionError] = useState(''),
+    [userError, setUserError] = useState(''),
     [revision, setRevision] = useState(0),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
@@ -61,6 +62,7 @@ export function Backfill({
     [result, setResult] = useState<AttendanceResult>();
   const sending = useRef(false),
     controller = useRef<AbortController | undefined>(undefined);
+  const lookupError = sessionError || userError;
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -79,9 +81,9 @@ export function Backfill({
   useEffect(() => {
     const c = new AbortController();
     setLoadingSessions(true);
+    setSessionError('');
     setSessions([]);
     setSessionId('');
-    setLookupError('');
     void sessionsApi
       .list(
         {
@@ -99,7 +101,7 @@ export function Backfill({
       })
       .catch((e) => {
         if (!c.signal.aborted) {
-          setLookupError(messageOf(e));
+          setSessionError(messageOf(e));
           onAuthError(e);
         }
       })
@@ -111,6 +113,7 @@ export function Backfill({
   useEffect(() => {
     const c = new AbortController();
     setLoadingUsers(true);
+    setUserError('');
     setUsers([]);
     setUserId('');
     void consoleApi
@@ -124,7 +127,7 @@ export function Backfill({
       })
       .catch((e) => {
         if (!c.signal.aborted) {
-          setLookupError(messageOf(e));
+          setUserError(messageOf(e));
           onAuthError(e);
         }
       })
@@ -287,7 +290,7 @@ export function Backfill({
                 ))}
               </Select>
             </label>
-            {!loadingSessions && !sessions.length && (
+            {!loadingSessions && !sessionError && !sessions.length && (
               <p role="status">
                 {t('No events found for this date. Adjust the date or search.')}
               </p>
@@ -316,7 +319,7 @@ export function Backfill({
                 ))}
               </Select>
             </label>
-            {!loadingUsers && !users.length && (
+            {!loadingUsers && !userError && !users.length && (
               <p role="status">{t('No accounts match this search.')}</p>
             )}
             <label>
@@ -344,7 +347,7 @@ export function Backfill({
               )}
             </p>
           </fieldset>
-          {operation && (
+          {operation && !busy && (
             <Alert>
               {t(
                 'Result not confirmed. Retry the same backfill to avoid recording it twice.',
@@ -360,7 +363,7 @@ export function Backfill({
             >
               {t('Close')}
             </button>
-            {operation ? (
+            {operation && !busy ? (
               <button
                 type="button"
                 className="c-button primary"

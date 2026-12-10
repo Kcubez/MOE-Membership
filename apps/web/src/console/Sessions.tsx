@@ -1,8 +1,9 @@
+import { FloatingPickerMenu } from './FloatingPickerMenu';
 import { Select } from './Select';
 import { InlineLoading } from './Shared';
 import { Spinner } from './Shared';
 import { BusyLabel } from './Shared';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   PlusIcon,
   CalendarIcon,
@@ -342,6 +343,8 @@ export function StaffPicker({
   onAuthError: CatalogProps['onAuthError'];
 }) {
   const t = useText();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerTrigger = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<Account[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -401,11 +404,21 @@ export function StaffPicker({
       <legend>
         {t('Assigned admin')} ({ids.length})
       </legend>
-      <details className="c-admin-combobox">
-        <summary className="c-select">
+      <div className="c-admin-combobox">
+        <button
+          ref={pickerTrigger}
+          type="button"
+          className="c-select"
+          aria-expanded={pickerOpen}
+          onClick={() => setPickerOpen((value) => !value)}
+        >
           {t('Assigned admin')} ({ids.length})
-        </summary>
-        <div className="c-combobox-menu">
+        </button>
+        <FloatingPickerMenu
+          open={pickerOpen}
+          anchor={pickerTrigger}
+          onClose={() => setPickerOpen(false)}
+        >
           <label>
             {t('Find admin')}
             <input
@@ -479,8 +492,8 @@ export function StaffPicker({
           >
             {t('Clear admin')}
           </button>
-        </div>
-      </details>
+        </FloatingPickerMenu>
+      </div>
     </fieldset>
   );
 }

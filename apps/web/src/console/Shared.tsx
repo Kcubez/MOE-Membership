@@ -24,6 +24,7 @@ export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
       <input {...props} type={visible ? 'text' : 'password'} />
       <button
         type="button"
+        disabled={props.disabled}
         aria-label={t(visible ? 'Hide password' : 'Show password')}
         onClick={() => setVisible(!visible)}
       >
@@ -204,7 +205,11 @@ export function Dialog({
           <Cross2Icon />
         </button>
       </div>
-      <div className="c-dialog-body">{children}</div>
+      <div className="c-dialog-body">
+        <fieldset className="c-dialog-fields" disabled={busy}>
+          {children}
+        </fieldset>
+      </div>
     </dialog>
   );
 }

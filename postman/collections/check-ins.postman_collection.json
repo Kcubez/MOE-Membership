@@ -46,6 +46,22 @@
     {
       "key": "memberToken",
       "value": ""
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "memberSearch",
+      "value": ""
+    },
+    {
+      "key": "manualRequestId",
+      "value": ""
     }
   ],
   "item": [
@@ -335,6 +351,66 @@
             "exec": [
               "pm.test(\"Expected status\",()=>pm.response.to.have.status(409));",
               "pm.test(\"Invalid QR\",()=>pm.expect(pm.response.json().code).to.equal(\"INVALID_QR\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search today members for event",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-MOE-Client",
+            "value": "mobile"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/admin/check-in-members?event_id={{eventId}}&search={{memberSearch}}&limit=20",
+        "description": "Parent event ID; results include sessionId for today in Yangon. Search by name, 09/+959 phone or MOE code. Blank search lists enrolled eligible members. No write."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Search succeeds\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Response includes today occurrence\", () => { const b=pm.response.json(); pm.expect(b.sessionId).to.be.a(\"string\"); pm.expect(b.items).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Manual live check-in (consumes one visit)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-MOE-Client",
+            "value": "mobile"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/sessions/{{sessionId}}/check-ins",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{manualRequestId}}\",\n  \"userId\": \"{{userId}}\",\n  \"reason\": \"QR unavailable; member identity confirmed by reception\"\n}"
+        },
+        "description": "Use sessionId from today search. Set manualRequestId to one UUID and preserve it with identical body for ambiguous retries. No qrPayload in manual mode. Real write: use isolated test data."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Check-in succeeds\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Quota remains nonnegative\", () => pm.expect(pm.response.json().membership.remainingVisits).to.be.at.least(0));"
             ]
           }
         }

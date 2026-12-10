@@ -14,11 +14,13 @@ import {
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { type Actor, audit } from '../common/domain/access.js';
+import { type Actor, audit, assertWrite } from '../common/domain/access.js';
 import { conflict, yangonToday } from '../common/domain/rules.js';
 import { qrLookupId, qrMatches } from '../qr/qr-codec.js';
 import { qrSigningSecret } from '../qr/qr.config.js';
-export type CheckInInput = { requestId: string; qrPayload: string };
+export type CheckInInput =
+  | { requestId: string; qrPayload: string }
+  | { requestId: string; userId: string; reason: string };
 export type BackfillInput = {
   requestId: string;
   userId: string;
@@ -71,6 +73,138 @@ export class AttendanceService {
       throw new ForbiddenException();
     return user;
   }
+  async searchMembers(
+    actor: Actor,
+    q: { event_id: string; search?: string; limit: number; cursor?: string },
+  ) {
+    return this.db.client.$transaction(async (tx) => {
+      const live = await assertWrite(tx, actor);
+      const scope = eventScope(live);
+      const visible = await tx.meetupSession.findFirst({
+        where: { trainingEventId: q.event_id, ...scope },
+        select: { id: true },
+      });
+      if (!visible) throw new NotFoundException();
+      const date = yangonToday();
+      const day = new Date(date + 'T00:00Z');
+      const meetup = await tx.meetupSession.findFirst({
+        where: { trainingEventId: q.event_id, meetupDate: day, ...scope },
+        include: { trainingEvent: true },
+      });
+      if (!meetup)
+        conflict(
+          'NO_EVENT_TODAY',
+          'This event has no assigned occurrence today in Myanmar time.',
+        );
+      if (!meetup.open) conflict('SESSION_CLOSED', 'This session is closed.');
+      const search = q.search?.trim();
+      const digits = search?.replace(/[\s()-]/g, '');
+      const phone = digits?.replace(/^0(?=9)/, '+95').replace(/^959/, '+959');
+      const number =
+        search && /^(?:MOE-)?[0-9]{1,9}$/i.test(search)
+          ? Number(search.replace(/^MOE-/i, ''))
+          : undefined;
+      const userSearch: Prisma.AuthUserWhereInput = search
+        ? {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { phone: { contains: phone || search } },
+              ...(number !== undefined
+                ? [{ profile: { memberNumber: number } }]
+                : []),
+            ],
+          }
+        : {};
+      const rows = await tx.membership.findMany({
+        where: {
+          planId: meetup.planId,
+          cancelledAt: null,
+          startDate: { lte: day },
+          endDate: { gte: day },
+          ...(q.cursor ? { id: { gt: q.cursor } } : {}),
+          user: {
+            role: 'member',
+            enabled: true,
+            profile: { isNot: null },
+            ...userSearch,
+          },
+          AND: [
+            {
+              OR: [
+                { programTypeSnapshot: null },
+                { occurrences: { some: { sessionId: meetup.id } } },
+              ],
+            },
+            {
+              OR: [
+                { usedVisits: { lt: tx.membership.fields.totalVisits } },
+                {
+                  attendance: {
+                    some: { sessionId: meetup.id, cancelledAt: null },
+                  },
+                },
+              ],
+            },
+            {
+              NOT: {
+                attendance: {
+                  some: {
+                    attendanceDay: day,
+                    cancelledAt: null,
+                    sessionId: { not: meetup.id },
+                  },
+                },
+              },
+            },
+          ],
+        },
+        take: q.limit + 1,
+        orderBy: { id: 'asc' },
+        select: {
+          id: true,
+          totalVisits: true,
+          usedVisits: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+              profile: { select: { memberNumber: true } },
+            },
+          },
+          attendance: {
+            where: { sessionId: meetup.id, cancelledAt: null },
+            select: { id: true },
+          },
+        },
+      });
+      const capacity = meetup.trainingEvent?.capacity ?? null;
+      const count =
+        capacity === null
+          ? 0
+          : await tx.attendance.count({
+              where: { sessionId: meetup.id, cancelledAt: null },
+            });
+      return {
+        eventId: q.event_id,
+        sessionId: meetup.id,
+        date,
+        capacity,
+        capacityReached: capacity !== null && count >= capacity,
+        items: rows.slice(0, q.limit).map((r) => ({
+          userId: r.user.id,
+          name: r.user.name,
+          phone: r.user.phone,
+          memberCode: `MOE-${String(r.user.profile!.memberNumber).padStart(6, '0')}`,
+          membershipId: r.id,
+          remainingVisits: r.totalVisits - r.usedVisits,
+          checkedIn: r.attendance.length > 0,
+          attendanceId: r.attendance[0]?.id || null,
+        })),
+        nextCursor: rows.length > q.limit ? rows[q.limit - 1]!.id : null,
+      };
+    });
+  }
   async checkIn(
     actor: Actor,
     id: string,
@@ -100,6 +234,8 @@ export class AttendanceService {
   ): Promise<CheckInResult> {
     if (!['super_admin', 'admin'].includes(actor.role))
       throw new ForbiddenException();
+    const manual = 'userId' in input ? input : undefined;
+    const qrPayload = 'qrPayload' in input ? input.qrPayload : '';
     const fingerprint = createHash('sha256')
       .update(
         JSON.stringify(
@@ -111,7 +247,9 @@ export class AttendanceService {
                 new Date(backfill.occurredAt).toISOString(),
                 backfill.reason,
               ]
-            : [id, input.qrPayload],
+            : manual
+              ? ['manual', id, manual.userId, manual.reason]
+              : [id, qrPayload],
         ),
       )
       .digest('hex');
@@ -129,10 +267,10 @@ export class AttendanceService {
             });
             if (!visible) throw new NotFoundException();
             let reference: { userId: string };
-            if (backfill) {
-              reference = { userId: backfill.userId };
+            if (backfill || manual) {
+              reference = { userId: (backfill || manual)!.userId };
             } else {
-              const lookup = qrLookupId(input.qrPayload);
+              const lookup = qrLookupId(qrPayload);
               if (!lookup)
                 conflict(
                   'INVALID_QR',
@@ -150,12 +288,12 @@ export class AttendanceService {
               reference = found;
             }
             const scanner = await this.actor(tx, actor, reference.userId);
-            if (!backfill) {
+            if (!backfill && !manual) {
               await tx.$queryRaw`SELECT "userId" FROM member_qr WHERE "userId"=${reference.userId} FOR UPDATE`;
               const qr = await tx.memberQr.findUnique({
                 where: { userId: reference.userId },
               });
-              if (!qr || !qrMatches(input.qrPayload, qr, qrSigningSecret()))
+              if (!qr || !qrMatches(qrPayload, qr, qrSigningSecret()))
                 conflict(
                   'INVALID_QR',
                   'This QR is invalid or has been replaced.',
@@ -167,10 +305,11 @@ export class AttendanceService {
                 id: true,
                 name: true,
                 enabled: true,
+                role: true,
                 profile: { select: { memberNumber: true } },
               },
             });
-            if (!member?.enabled)
+            if (!member?.enabled || member.role !== 'member')
               conflict('ACCOUNT_DISABLED', 'This account cannot check in.');
             if (!member.profile)
               throw new ServiceUnavailableException(
@@ -331,7 +470,7 @@ export class AttendanceService {
                   occurredAt,
                   recordedAt: now!,
                   recordedById: actor.id,
-                  method: backfill ? 'backfill' : 'scan',
+                  method: backfill ? 'backfill' : manual ? 'manual' : 'scan',
                 },
               }));
             const balance = await tx.membership.findUniqueOrThrow({
@@ -370,8 +509,16 @@ export class AttendanceService {
                 scanner,
                 'Attendance',
                 attendance.id,
-                backfill ? 'attendance.backfilled' : 'attendance.checked_in',
-                backfill ? backfill.reason : 'Live QR check-in',
+                backfill
+                  ? 'attendance.backfilled'
+                  : manual
+                    ? 'attendance.manual_checked_in'
+                    : 'attendance.checked_in',
+                backfill
+                  ? backfill.reason
+                  : manual
+                    ? manual.reason
+                    : 'Live QR check-in',
                 undefined,
                 {
                   membershipId: term.id,

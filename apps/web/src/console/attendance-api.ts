@@ -36,7 +36,44 @@ export type CancellationResult = {
     remainingVisits: number;
   };
 };
+export type LiveCheckInInput =
+  | { requestId: string; qrPayload: string }
+  | { requestId: string; userId: string; reason: string };
+export type CheckInMember = {
+  userId: string;
+  name: string;
+  phone: string | null;
+  memberCode: string;
+  membershipId: string;
+  remainingVisits: number;
+  checkedIn: boolean;
+  attendanceId: string | null;
+};
+export type CheckInMemberPage = {
+  eventId: string;
+  sessionId: string;
+  date: string;
+  capacity: number | null;
+  capacityReached: boolean;
+  items: CheckInMember[];
+  nextCursor: string | null;
+};
 export const attendanceApi = {
+  searchMembers: (
+    eventId: string,
+    search: string,
+    cursor?: string,
+    signal?: AbortSignal,
+  ) => {
+    const q = new URLSearchParams({ event_id: eventId, search, limit: '20' });
+    if (cursor) q.set('cursor', cursor);
+    return call<CheckInMemberPage>('/admin/check-in-members?' + q, { signal });
+  },
+  checkIn: (sessionId: string, body: LiveCheckInInput, signal?: AbortSignal) =>
+    call<AttendanceResult>(
+      `/sessions/${encodeURIComponent(sessionId)}/check-ins`,
+      { method: 'POST', body, signal },
+    ),
   cancel: (id: string, reason: string, signal?: AbortSignal) =>
     call<CancellationResult>(
       `/admin/attendance/${encodeURIComponent(id)}/cancel`,
@@ -54,7 +91,7 @@ export type AttendanceRecord = {
   membershipId: string;
   occurredAt: string;
   recordedAt: string;
-  method: 'scan' | 'backfill';
+  method: 'scan' | 'backfill' | 'manual';
   status: 'effective' | 'cancelled';
   member: { id: string; name: string; memberNumber: string };
   plan: { id: string; name: string };

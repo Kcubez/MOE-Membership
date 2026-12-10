@@ -18,6 +18,7 @@ export function PasswordSettings({
   const [error, setError] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const form = new FormData(event.currentTarget);
     const current = String(form.get('current') || '');
     const next = String(form.get('new') || '');
@@ -70,6 +71,7 @@ export function PasswordSettings({
         <label>
           {t('Current password')}
           <PasswordInput
+            disabled={busy}
             name="current"
             autoComplete="current-password"
             required
@@ -80,6 +82,7 @@ export function PasswordSettings({
         <label>
           {t('New password')}
           <PasswordInput
+            disabled={busy}
             name="new"
             aria-label={t('New password')}
             autoComplete="new-password"
@@ -96,6 +99,7 @@ export function PasswordSettings({
         <label>
           {t('Confirm new password')}
           <PasswordInput
+            disabled={busy}
             name="confirm"
             autoComplete="new-password"
             required

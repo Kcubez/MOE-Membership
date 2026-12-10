@@ -2,6 +2,52 @@ import { createContext, useContext } from 'react';
 export type Language = 'en' | 'my';
 export const LanguageContext = createContext<Language>('en');
 const my: Record<string, string> = {
+  'Refreshing…': 'ပြန်တင်နေသည်…',
+  'Attendance dates': 'တက်ရောက်မည့်ရက်များ',
+  'All event dates': 'သင်တန်းပွဲ ရက်အားလုံး',
+  'Choose specific dates': 'ရက်တချို့ ရွေးမည်',
+  'Every date below will be included.': 'အောက်ပါရက်အားလုံး ပါဝင်မည်။',
+  'Choose at least one date for this enrollment.':
+    'ဤစာရင်းသွင်းမှုအတွက် အနည်းဆုံးတစ်ရက် ရွေးပါ။',
+  'Attendance date': 'တက်ရောက်မည့်ရက်',
+  'dates included': 'ရက် ပါဝင်သည်',
+  'Confirm attendance': 'တက်ရောက်မှု အတည်ပြုမည်',
+  'Change member': 'အသင်းဝင် ပြန်ရွေးမည်',
+  'Select an event, then scan a QR or search for a member to check in.':
+    'သင်တန်းပွဲရွေးပြီး QR စစ်ပါ သို့မဟုတ် အသင်းဝင်ရှာ၍ တက်ရောက်မှုမှတ်တမ်းတင်ပါ။',
+  'Check-in method': 'တက်ရောက်မှု မှတ်တမ်းတင်နည်း',
+  'Scan QR': 'QR စစ်မည်',
+  'Manual check-in': 'ကိုယ်တိုင် မှတ်တမ်းတင်မည်',
+  'Search members': 'အသင်းဝင် ရှာမည်',
+  'Name, phone or member code': 'အမည်၊ ဖုန်း သို့မဟုတ် အသင်းဝင်ကုဒ်',
+  'Only members enrolled for this event today are listed. Confirm their identity before checking in.':
+    'ယနေ့ သင်တန်းပွဲအတွက် စာရင်းသွင်းထားသူများသာ ပြသသည်။ မှတ်တမ်းမတင်မီ လူမှန်ကြောင်း စစ်ဆေးပါ။',
+  'Searching members…': 'အသင်းဝင် ရှာနေသည်…',
+  'Retry search': 'ပြန်ရှာမည်',
+  'Refresh members': 'အသင်းဝင်စာရင်း ပြန်တင်မည်',
+  'Matching members': 'ကိုက်ညီသော အသင်းဝင်များ',
+  'This event is full. New check-ins are unavailable.':
+    'သင်တန်းပွဲ လူပြည့်နေပါပြီ။ ထပ်မံမှတ်တမ်းတင်၍ မရပါ။',
+  'No eligible members found for this event today.':
+    'ယနေ့ သင်တန်းပွဲအတွက် တက်ရောက်ခွင့်ရှိသူ မတွေ့ပါ။',
+  'Select an event before searching for members.':
+    'အသင်းဝင်မရှာမီ သင်တန်းပွဲ ရွေးပါ။',
+  'Manual member search requires a training event. Use QR for this legacy event.':
+    'အသင်းဝင်ရှာရန် သင်တန်းပွဲအသစ် လိုအပ်သည်။ ဤပွဲဟောင်းအတွက် QR ကို အသုံးပြုပါ။',
+  'Manual check-in reason': 'ကိုယ်တိုင်မှတ်တမ်းတင်ရသည့် အကြောင်းရင်း',
+  'e.g. QR unavailable; member identity confirmed at reception':
+    'ဥပမာ — QR မရ၍ ဧည့်ကြိုနေရာတွင် လူမှန်ကြောင်း စစ်ဆေးပြီးပါပြီ။',
+  'Confirming records attendance and uses one visit. Repeated check-ins do not charge again.':
+    'အတည်ပြုလျှင် တက်ရောက်မှုမှတ်တမ်းတင်ပြီး တစ်ကြိမ်နုတ်မည်။ ထပ်တင်လျှင် ထပ်မနုတ်ပါ။',
+  'Confirm manual check-in': 'ကိုယ်တိုင်မှတ်တမ်းတင်မှု အတည်ပြုမည်',
+  'Result not confirmed. Retry this same check-in after reconnecting; do not create a new request.':
+    'ရလဒ် မသေချာသေးပါ။ အင်တာနက်ပြန်ရလျှင် ဤလုပ်ဆောင်မှုကိုသာ ပြန်ကြိုးစားပါ။ အသစ်ထပ်မတင်ပါနှင့်။',
+  'Retry same check-in': 'ဤမှတ်တမ်းတင်မှုကို ပြန်ကြိုးစားမည်',
+  'You are offline. Reconnect, then retry this check-in.':
+    'အင်တာနက် မရှိပါ။ ပြန်ချိတ်ပြီး ဤမှတ်တမ်းတင်မှုကို ပြန်ကြိုးစားပါ။',
+  'The event date changed. Refresh events before checking in.':
+    'သင်တန်းပွဲရက် ပြောင်းထားပါသည်။ မှတ်တမ်းမတင်မီ ပွဲစာရင်း ပြန်တင်ပါ။',
+  Manual: 'ကိုယ်တိုင်မှတ်တမ်းတင်ခြင်း',
   'Category details': 'အမျိုးအစား အချက်အလက်',
   'Program details': 'အစီအစဉ် အချက်အလက်',
   'Event details': 'သင်တန်းပွဲ အချက်အလက်',

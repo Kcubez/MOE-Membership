@@ -1,3 +1,5 @@
+> Current contract: [December 5 form update](december-5-form-update.md) and [December 10 check-in API](december-10-check-in-api.md) supersede earlier rules below about event-free Membership/Advisor enrollments and date defaults.
+
 # Categories, Programs, Training Events and Enrollments
 
 Implemented from the owner-supplied December 2026 field-list PDF and the four owner-confirmed clarifications on 3 December 2026. The temporary `/console/field-list` preview and demo records have been removed. The actual console pages now use persistent APIs.

@@ -1,3 +1,5 @@
+import { ManualCheckIn } from './ManualCheckIn';
+import { attendanceApi, type LiveCheckInInput } from './attendance-api';
 import { Select } from './Select';
 import {
   useCallback,
@@ -13,16 +15,17 @@ import {
 } from '@radix-ui/react-icons';
 import type { IScannerControls } from '@zxing/browser';
 import { sessionsApi, type MeetupSession } from './sessions-api';
-import { ApiError, call, messageOf } from './client';
+import { ApiError, messageOf } from './client';
 import { Alert, BusyLabel, InlineLoading } from './Shared';
 import type { CatalogProps } from './CatalogShared';
 import { useText } from './i18n';
-type Operation = { sessionId: string; requestId: string; qrPayload: string };
+type Operation = { sessionId: string } & LiveCheckInInput;
 import type { AttendanceResult as Result } from './attendance-api';
 export function Scanner({ onAuthError }: Pick<CatalogProps, 'onAuthError'>) {
   const t = useText();
   const [sessions, setSessions] = useState<MeetupSession[]>([]);
   const [selected, setSelected] = useState('');
+  const [mode, setMode] = useState<'qr' | 'manual'>('qr');
   const [search, setSearch] = useState('');
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -36,6 +39,7 @@ export function Scanner({ onAuthError }: Pick<CatalogProps, 'onAuthError'>) {
   const [result, setResult] = useState<Result>();
   const [online, setOnline] = useState(navigator.onLine);
   const video = useRef<HTMLVideoElement>(null);
+  const resultPanel = useRef<HTMLElement>(null);
   const stream = useRef<MediaStream | undefined>(undefined);
   const controls = useRef<IScannerControls | undefined>(undefined);
   const epoch = useRef(0);
@@ -113,6 +117,13 @@ export function Scanner({ onAuthError }: Pick<CatalogProps, 'onAuthError'>) {
       controller.abort();
     };
   }, [search, revision, onAuthError]);
+  useEffect(() => {
+    if (mode === 'manual' && !busy && (result || error))
+      resultPanel.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+  }, [mode, busy, result, error]);
   const send = useCallback(
     async (operation: Operation) => {
       if (gate.current) return;
@@ -129,18 +140,13 @@ export function Scanner({ onAuthError }: Pick<CatalogProps, 'onAuthError'>) {
           throw new ApiError(
             0,
             'NETWORK_ERROR',
-            'You are offline. Reconnect, then retry this scan.',
+            'You are offline. Reconnect, then retry this check-in.',
           );
-        const data = await call<Result>(
-          `/sessions/${encodeURIComponent(operation.sessionId)}/check-ins`,
-          {
-            method: 'POST',
-            body: {
-              requestId: operation.requestId,
-              qrPayload: operation.qrPayload,
-            },
-            signal: controller.signal,
-          },
+        const { sessionId, ...body } = operation;
+        const data = await attendanceApi.checkIn(
+          sessionId,
+          body,
+          controller.signal,
         );
         if (mounted.current) {
           setResult(data);
@@ -279,11 +285,13 @@ export function Scanner({ onAuthError }: Pick<CatalogProps, 'onAuthError'>) {
           <p className="c-eyebrow">MOE MEMBERSHIP SYSTEM</p>
           <h1>{t('QR scanner')}</h1>
           <p>
-            {t('Select a meetup, then scan a member QR to record attendance.')}
+            {t(
+              'Select an event, then scan a QR or search for a member to check in.',
+            )}
           </p>
         </div>
       </div>
-      <div className="c-scanner-grid">
+      <div className={`c-scanner-grid${mode === 'manual' ? ' is-manual' : ''}`}>
         <section className="c-panel c-scanner-panel">
           <label>
             {t('Event')}
@@ -337,161 +345,218 @@ export function Scanner({ onAuthError }: Pick<CatalogProps, 'onAuthError'>) {
           >
             {t('Refresh events')}
           </button>
-          <div className="c-camera-preview">
-            <video
-              ref={video}
-              muted
-              playsInline
-              aria-label={t('Camera preview')}
-              className={camera ? 'is-active' : ''}
+          <div
+            className="c-checkin-modes"
+            role="group"
+            aria-label={t('Check-in method')}
+          >
+            {(['qr', 'manual'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                className={`c-button ${mode === value ? 'primary' : 'secondary'}`}
+                aria-pressed={mode === value}
+                disabled={busy || !!pending || decoding}
+                onClick={() => {
+                  stopCamera();
+                  setMode(value);
+                  setError('');
+                  setResult(undefined);
+                }}
+              >
+                {t(value === 'qr' ? 'Scan QR' : 'Manual check-in')}
+              </button>
+            ))}
+          </div>
+          {mode === 'manual' ? (
+            <ManualCheckIn
+              key={selected}
+              session={sessions.find((s) => s.id === selected)}
+              disabled={busy || !!pending || !online}
+              busy={busy}
+              revision={result?.attendanceId}
+              onAuthError={onAuthError}
+              onCheckIn={(userId, reason) =>
+                void send({
+                  sessionId: selected,
+                  requestId: crypto.randomUUID(),
+                  userId,
+                  reason,
+                })
+              }
             />
-            {!camera && (
-              <div>
-                <Crosshair2Icon />
+          ) : (
+            <>
+              <div className="c-camera-preview">
+                <video
+                  ref={video}
+                  muted
+                  playsInline
+                  aria-label={t('Camera preview')}
+                  className={camera ? 'is-active' : ''}
+                />
+                {!camera && (
+                  <div>
+                    <Crosshair2Icon />
+                    <p>
+                      {t(
+                        starting
+                          ? 'Waiting for camera permission…'
+                          : 'Camera is off',
+                      )}
+                    </p>
+                  </div>
+                )}
+              </div>
+              {camera || starting ? (
+                <button className="c-button secondary" onClick={stopCamera}>
+                  {t('Stop camera')}
+                </button>
+              ) : (
+                <button
+                  className="c-button primary"
+                  disabled={
+                    !selected || busy || !!pending || decoding || !online
+                  }
+                  onClick={() => void startCamera()}
+                >
+                  <CameraIcon />
+                  {t('Start camera')}
+                </button>
+              )}
+              <label className="c-scan-image">
+                {t('Or scan a QR image')}
+                <input
+                  aria-label={t('QR image')}
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  disabled={
+                    !selected ||
+                    busy ||
+                    !!pending ||
+                    starting ||
+                    camera ||
+                    decoding ||
+                    !online
+                  }
+                  onChange={(event) => void image(event)}
+                />
+              </label>
+              {decoding && <InlineLoading label="Reading QR…" />}
+              <small>
+                {t('Images are decoded on this device and are not uploaded.')}
+              </small>
+            </>
+          )}
+        </section>
+        {(mode === 'qr' ||
+          (!busy && (result || error || pending || !online))) && (
+          <section
+            ref={resultPanel}
+            className="c-panel c-scan-result"
+            aria-live="polite"
+          >
+            {!online && (
+              <Alert>
+                {t('You are offline. No new check-in can be confirmed.')}
+              </Alert>
+            )}
+            {busy ? (
+              <InlineLoading label="Confirming check-in…" />
+            ) : result ? (
+              <>
+                <CheckCircledIcon
+                  className={
+                    result.outcome === 'CANCELLED'
+                      ? 'is-cancelled'
+                      : 'is-confirmed'
+                  }
+                />
+                <h2>
+                  {t(
+                    result.outcome === 'CHECKED_IN'
+                      ? 'Check-in confirmed'
+                      : result.outcome === 'ALREADY_CHECKED_IN'
+                        ? 'Already checked in'
+                        : 'Check-in cancelled',
+                  )}
+                </h2>
+                <h3>{result.member.name}</h3>
+                <p>{result.member.memberNumber}</p>
+                <p>
+                  {result.plan.name} · {result.session.name}
+                </p>
+                <p>
+                  {new Intl.DateTimeFormat('en-GB', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                    timeZone: 'Asia/Yangon',
+                  }).format(new Date(result.checkedInAt))}
+                </p>
+                <strong className="c-scan-balance">
+                  {result.membership.remainingVisits} /{' '}
+                  {result.membership.totalVisits}
+                </strong>
+                <p>{t('Visits remaining')}</p>
+                {result.outcome === 'ALREADY_CHECKED_IN' && (
+                  <p>
+                    {t('Original check-in shown. No extra visit was charged.')}
+                  </p>
+                )}
+                {result.outcome === 'CANCELLED' && (
+                  <p>
+                    {t(
+                      'The previous check-in was cancelled. This retry did not create another check-in.',
+                    )}
+                  </p>
+                )}
+                {result.replayed && (
+                  <small>
+                    {t(
+                      'Saved result recovered. This retry did not charge again.',
+                    )}
+                  </small>
+                )}
+              </>
+            ) : (
+              !error && (
+                <>
+                  <Crosshair2Icon />
+                  <h2>{t('Ready to scan')}</h2>
+                  <p>
+                    {t(
+                      'A decoded QR becomes a check-in only after the server confirms it.',
+                    )}
+                  </p>
+                </>
+              )
+            )}
+            {error && <Alert>{error}</Alert>}
+            {pending && !busy && (
+              <div className="c-domain-note">
                 <p>
                   {t(
-                    starting
-                      ? 'Waiting for camera permission…'
-                      : 'Camera is off',
+                    'Result not confirmed. Retry this same check-in after reconnecting; do not create a new request.',
                   )}
                 </p>
+                <button
+                  className="c-button primary"
+                  disabled={busy || !online}
+                  aria-busy={busy}
+                  onClick={() => void send(pending)}
+                >
+                  <BusyLabel busy={busy} active="Confirming check-in…">
+                    {t(
+                      'qrPayload' in pending
+                        ? 'Retry same scan'
+                        : 'Retry same check-in',
+                    )}
+                  </BusyLabel>
+                </button>
               </div>
             )}
-          </div>
-          {camera || starting ? (
-            <button className="c-button secondary" onClick={stopCamera}>
-              {t('Stop camera')}
-            </button>
-          ) : (
-            <button
-              className="c-button primary"
-              disabled={!selected || busy || !!pending || decoding || !online}
-              onClick={() => void startCamera()}
-            >
-              <CameraIcon />
-              {t('Start camera')}
-            </button>
-          )}
-          <label className="c-scan-image">
-            {t('Or scan a QR image')}
-            <input
-              aria-label={t('QR image')}
-              type="file"
-              accept="image/png,image/jpeg"
-              disabled={
-                !selected ||
-                busy ||
-                !!pending ||
-                starting ||
-                camera ||
-                decoding ||
-                !online
-              }
-              onChange={(event) => void image(event)}
-            />
-          </label>
-          {decoding && <InlineLoading label="Reading QR…" />}
-          <small>
-            {t('Images are decoded on this device and are not uploaded.')}
-          </small>
-        </section>
-        <section className="c-panel c-scan-result" aria-live="polite">
-          {!online && (
-            <Alert>
-              {t('You are offline. No new check-in can be confirmed.')}
-            </Alert>
-          )}
-          {busy ? (
-            <InlineLoading label="Confirming check-in…" />
-          ) : result ? (
-            <>
-              <CheckCircledIcon
-                className={
-                  result.outcome === 'CANCELLED'
-                    ? 'is-cancelled'
-                    : 'is-confirmed'
-                }
-              />
-              <h2>
-                {t(
-                  result.outcome === 'CHECKED_IN'
-                    ? 'Check-in confirmed'
-                    : result.outcome === 'ALREADY_CHECKED_IN'
-                      ? 'Already checked in'
-                      : 'Check-in cancelled',
-                )}
-              </h2>
-              <h3>{result.member.name}</h3>
-              <p>{result.member.memberNumber}</p>
-              <p>
-                {result.plan.name} · {result.session.name}
-              </p>
-              <p>
-                {new Intl.DateTimeFormat('en-GB', {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                  timeZone: 'Asia/Yangon',
-                }).format(new Date(result.checkedInAt))}
-              </p>
-              <strong className="c-scan-balance">
-                {result.membership.remainingVisits} /{' '}
-                {result.membership.totalVisits}
-              </strong>
-              <p>{t('Visits remaining')}</p>
-              {result.outcome === 'ALREADY_CHECKED_IN' && (
-                <p>
-                  {t('Original check-in shown. No extra visit was charged.')}
-                </p>
-              )}
-              {result.outcome === 'CANCELLED' && (
-                <p>
-                  {t(
-                    'The previous check-in was cancelled. This retry did not create another check-in.',
-                  )}
-                </p>
-              )}
-              {result.replayed && (
-                <small>
-                  {t(
-                    'Saved result recovered. This retry did not charge again.',
-                  )}
-                </small>
-              )}
-            </>
-          ) : (
-            !error && (
-              <>
-                <Crosshair2Icon />
-                <h2>{t('Ready to scan')}</h2>
-                <p>
-                  {t(
-                    'A decoded QR becomes a check-in only after the server confirms it.',
-                  )}
-                </p>
-              </>
-            )
-          )}
-          {error && <Alert>{error}</Alert>}
-          {pending && (
-            <div className="c-domain-note">
-              <p>
-                {t(
-                  'Result not confirmed. Retry this same scan after reconnecting; do not create a new request.',
-                )}
-              </p>
-              <button
-                className="c-button primary"
-                disabled={busy || !online}
-                aria-busy={busy}
-                onClick={() => void send(pending)}
-              >
-                <BusyLabel busy={busy} active="Confirming check-in…">
-                  {t('Retry same scan')}
-                </BusyLabel>
-              </button>
-            </div>
-          )}
-        </section>
+          </section>
+        )}
       </div>
       <p className="c-footnote">
         {t(

@@ -139,7 +139,7 @@ export function CancelAttendance({
               onChange={(e) => setReason(e.target.value)}
             />
           </label>
-          {pendingReason !== undefined && (
+          {pendingReason !== undefined && !busy && (
             <Alert>
               {t(
                 'Result not confirmed. Retry this cancellation; a visit can only be restored once.',
@@ -155,7 +155,7 @@ export function CancelAttendance({
             >
               {t('Close')}
             </button>
-            {pendingReason !== undefined ? (
+            {pendingReason !== undefined && !busy ? (
               <button
                 type="button"
                 className="c-button danger"

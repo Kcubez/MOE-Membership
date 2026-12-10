@@ -159,6 +159,7 @@ function LinkForm() {
               <label>
                 {t('Phone number')}
                 <input
+                  disabled={busy}
                   name="phone"
                   type="tel"
                   autoComplete="username"
@@ -170,6 +171,7 @@ function LinkForm() {
               <label>
                 {t('Password')}
                 <PasswordInput
+                  disabled={busy}
                   name="password"
                   autoComplete="current-password"
                   required

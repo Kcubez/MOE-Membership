@@ -87,7 +87,9 @@ export function Attendance({
           disabled={loading}
           onClick={() => setRevision((v) => v + 1)}
         >
-          <BusyLabel busy={loading}>{t('Refresh')}</BusyLabel>
+          <BusyLabel busy={loading} active="Refreshing…">
+            {t('Refresh')}
+          </BusyLabel>
         </button>
       </div>
       {isAdmin && (
@@ -164,6 +166,7 @@ export function Attendance({
             >
               <option value="">{t('All methods')}</option>
               <option value="scan">{t('Scan')}</option>
+              <option value="manual">{t('Manual')}</option>
               <option value="backfill">{t('Backfill')}</option>
             </Select>
           </label>
@@ -235,7 +238,15 @@ export function Attendance({
                           <small>Asia/Yangon</small>
                         </div>
                       </td>
-                      <td>{t(r.method === 'scan' ? 'Scan' : 'Backfill')}</td>
+                      <td>
+                        {t(
+                          r.method === 'scan'
+                            ? 'Scan'
+                            : r.method === 'manual'
+                              ? 'Manual'
+                              : 'Backfill',
+                        )}
+                      </td>
                       <td>
                         {t(
                           r.status === 'effective' ? 'Effective' : 'Cancelled',

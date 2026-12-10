@@ -18,7 +18,7 @@ export const historyQuery = z
     from: dateOnly.optional(),
     to: dateOnly.optional(),
     status: z.enum(['effective', 'cancelled']).optional(),
-    method: z.enum(['scan', 'backfill']).optional(),
+    method: z.enum(['scan', 'backfill', 'manual']).optional(),
     planId: z.string().min(1).max(128).optional(),
     sessionId: z.string().min(1).max(128).optional(),
     membershipId: z.string().min(1).max(128).optional(),

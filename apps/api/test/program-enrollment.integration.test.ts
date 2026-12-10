@@ -274,6 +274,80 @@ test(
         }).expect(200)
       ).body;
       assert.equal(secondTerm.totalVisits, 2);
+      // Today search is event-scoped, private, bounded and accepts member identity formats.
+      const searchPath = '/admin/check-in-members?event_id=' + event.id;
+      await get(searchPath, member.token).expect(403);
+      await get(searchPath, other.token).expect(404);
+      await get('/admin/check-in-members', admin.token).expect(400);
+      await get(searchPath + '&limit=101', admin.token).expect(400);
+      const roster = (await get(searchPath, admin.token).expect(200)).body;
+      assert.equal(roster.sessionId, first);
+      assert.equal(roster.date, day);
+      assert.equal(roster.items.length, 2);
+      assert.equal(roster.capacityReached, false);
+      const person = roster.items.find(
+        (r: { userId: string }) => r.userId === member.user.id,
+      );
+      assert.equal(person.checkedIn, false);
+      for (const search of [
+        'Member',
+        '09791234604',
+        '+959791234604',
+        person.memberCode,
+      ]) {
+        const result = (
+          await get(
+            searchPath + '&search=' + encodeURIComponent(search),
+            admin.token,
+          ).expect(200)
+        ).body;
+        assert.equal(result.items.length, 1);
+        assert.equal(result.items[0].userId, member.user.id);
+        assert.equal('paymentProofId' in result.items[0], false);
+      }
+      const page = (await get(searchPath + '&limit=1', admin.token).expect(200))
+        .body;
+      assert.ok(page.nextCursor);
+      const next = (
+        await get(
+          searchPath + '&limit=1&cursor=' + page.nextCursor,
+          admin.token,
+        ).expect(200)
+      ).body;
+      assert.equal(next.items.length, 1);
+      assert.notEqual(page.items[0].membershipId, next.items[0].membershipId);
+      assert.equal(next.nextCursor, null);
+      await pool.query('UPDATE moe_auth_user SET enabled=false WHERE id=$1', [
+        second.user.id,
+      ]);
+      assert.equal(
+        (await get(searchPath, admin.token).expect(200)).body.items.length,
+        1,
+      );
+      await pool.query('UPDATE moe_auth_user SET enabled=true WHERE id=$1', [
+        second.user.id,
+      ]);
+      const tomorrow = (
+        await write('/admin/training-events', {
+          ...eventBody,
+          name: 'Future only',
+          planVersion: changed.version,
+          dates: [{ date: shift(1) }, { date: shift(2) }],
+        }).expect(200)
+      ).body;
+      await get(
+        '/admin/check-in-members?event_id=' + tomorrow.id,
+        admin.token,
+      ).expect(409);
+      await write(
+        '/sessions/' + tomorrow.occurrences[0].id + '/check-ins',
+        {
+          requestId: randomUUID(),
+          userId: member.user.id,
+          reason: 'Cannot backdate',
+        },
+        admin.token,
+      ).expect(409);
       const qr1 = (await get('/members/me/qr', member.token).expect(200)).body
           .payload,
         qr2 = (await get('/members/me/qr', second.token).expect(200)).body
@@ -398,6 +472,153 @@ test(
           admin.token,
         ).expect(200);
       }
+      // QR/manual share the last-visit lock, replay identity, cancellation and history.
+      const manualProgram = (
+        await write('/admin/programs', {
+          ...programBody,
+          name: 'Manual single visit',
+          eligibleCount: 1,
+        }).expect(200)
+      ).body;
+      const manualEvent = (
+        await write('/admin/training-events', {
+          ...eventBody,
+          name: 'Manual today',
+          planId: manualProgram.id,
+          planVersion: manualProgram.version,
+          dates: [{ date: day }],
+        }).expect(200)
+      ).body;
+      const manualSession = manualEvent.occurrences[0].id;
+      const manualTerm = (
+        await write('/admin/enrollments', {
+          userId: member.user.id,
+          planId: manualProgram.id,
+          planVersion: manualProgram.version,
+          eventId: manualEvent.id,
+          endDate: day,
+          paymentMethod: 'Cash',
+          reason: 'Manual test',
+        }).expect(200)
+      ).body;
+      const manualPath = '/sessions/' + manualSession + '/check-ins';
+      const manualBody = {
+        requestId: randomUUID(),
+        userId: member.user.id,
+        reason: 'QR unavailable at reception',
+      };
+      await write(manualPath, manualBody, member.token).expect(403);
+      await write(manualPath, manualBody, other.token).expect(404);
+      await write(
+        manualPath,
+        { ...manualBody, reason: '' },
+        admin.token,
+      ).expect(400);
+      await write(
+        manualPath,
+        { ...manualBody, qrPayload: qr1 },
+        admin.token,
+      ).expect(400);
+      const manualResult = (
+        await write(manualPath, manualBody, admin.token).expect(200)
+      ).body;
+      assert.equal(manualResult.membership.remainingVisits, 0);
+      assert.equal(
+        (await write(manualPath, manualBody, admin.token).expect(200)).body
+          .replayed,
+        true,
+      );
+      const different = (
+        await write(
+          manualPath,
+          { ...manualBody, reason: 'Changed operation' },
+          admin.token,
+        ).expect(409)
+      ).body;
+      assert.equal(different.code, 'IDEMPOTENCY_CONFLICT');
+      const checked = (
+        await get(
+          '/admin/check-in-members?event_id=' + manualEvent.id,
+          admin.token,
+        ).expect(200)
+      ).body;
+      assert.equal(checked.items.length, 1);
+      assert.equal(checked.items[0].checkedIn, true);
+      assert.equal(checked.items[0].remainingVisits, 0);
+      assert.equal(checked.capacityReached, true);
+      const history = (
+        await get('/admin/attendance?method=manual', admin.token).expect(200)
+      ).body.items;
+      assert.equal(history.length, 1);
+      assert.equal(history[0].method, 'manual');
+      const audit = await pool.query(
+        'SELECT reason FROM domain_audit WHERE "entityId"=$1 AND action=$2',
+        [manualResult.attendanceId, 'attendance.manual_checked_in'],
+      );
+      assert.equal(audit.rows[0].reason, manualBody.reason);
+      const same = (
+        await write(
+          manualPath,
+          { requestId: randomUUID(), qrPayload: qr1 },
+          admin.token,
+        ).expect(200)
+      ).body;
+      assert.equal(same.outcome, 'ALREADY_CHECKED_IN');
+      await write(
+        '/admin/attendance/' + manualResult.attendanceId + '/cancel',
+        { reason: 'Retry mixed mode race' },
+        admin.token,
+      ).expect(200);
+      assert.equal(
+        (await write(manualPath, manualBody, admin.token).expect(200)).body
+          .outcome,
+        'CANCELLED',
+      );
+      const mixed = await Promise.all([
+        write(
+          manualPath,
+          { ...manualBody, requestId: randomUUID() },
+          admin.token,
+        ),
+        write(
+          manualPath,
+          { requestId: randomUUID(), qrPayload: qr1 },
+          admin.token,
+        ),
+      ]);
+      assert.deepEqual(
+        mixed.map((r) => r.status),
+        [200, 200],
+      );
+      assert.deepEqual(mixed.map((r) => r.body.outcome).sort(), [
+        'ALREADY_CHECKED_IN',
+        'CHECKED_IN',
+      ]);
+      assert.equal(
+        (await get('/admin/enrollments/' + manualTerm.id).expect(200)).body
+          .usedVisits,
+        1,
+      );
+      await write(
+        '/admin/training-events/' + manualEvent.id + '/state',
+        {
+          version: manualEvent.version,
+          status: 'Closed',
+          reason: 'End check-in',
+        },
+        superAdmin.token,
+        'patch',
+      ).expect(200);
+      await get(
+        '/admin/check-in-members?event_id=' + manualEvent.id,
+        admin.token,
+      ).expect(409);
+      // A committed operation can be recovered after closing without recording again.
+      assert.equal(
+        (await write(manualPath, manualBody, admin.token).expect(200)).body
+          .replayed,
+        true,
+      );
       const bankProgram = (
         await write('/admin/programs', {
           ...programBody,

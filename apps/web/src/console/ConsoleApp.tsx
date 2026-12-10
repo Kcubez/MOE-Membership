@@ -711,6 +711,7 @@ function SignIn({
         <label>
           {t('Phone number or email')}
           <input
+            disabled={busy}
             name="identifier"
             type="text"
             autoComplete="username"
@@ -722,6 +723,7 @@ function SignIn({
         <label>
           {t('Password')}
           <PasswordInput
+            disabled={busy}
             name="password"
             autoComplete="current-password"
             required

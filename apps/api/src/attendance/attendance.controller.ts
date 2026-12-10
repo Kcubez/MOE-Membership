@@ -2,6 +2,8 @@ import { CancellationService } from './cancellation.service.js';
 import { AdminGuard } from '../auth/roles.guard.js';
 import {
   Controller,
+  Get,
+  Query,
   Post,
   Param,
   Body,
@@ -18,7 +20,7 @@ import {
   type AuthenticatedRequest,
 } from '../auth/session.guard.js';
 import { DomainExceptionFilter } from '../common/domain/errors.js';
-import { parse, reason } from '../common/domain/rules.js';
+import { parse, reason, pageQuery } from '../common/domain/rules.js';
 import { AttendanceService } from './attendance.service.js';
 @Controller()
 @UseGuards(SessionGuard)
@@ -29,6 +31,18 @@ export class AttendanceController {
     @Inject(CancellationService)
     private readonly cancellations: CancellationService,
   ) {}
+  @Get('admin/check-in-members')
+  @UseGuards(AdminGuard)
+  @Header('Cache-Control', 'private, no-store')
+  searchMembers(@Req() req: AuthenticatedRequest, @Query() q: unknown) {
+    return this.service.searchMembers(
+      req.actor,
+      parse(
+        pageQuery.extend({ event_id: z.string().min(1).max(128) }).strict(),
+        q,
+      ),
+    );
+  }
   @Post('sessions/:id/check-ins')
   @HttpCode(200)
   @Header('Cache-Control', 'private, no-store')
@@ -41,12 +55,21 @@ export class AttendanceController {
       req.actor,
       parse(z.string().min(1).max(128), id),
       parse(
-        z
-          .object({
-            requestId: z.uuid(),
-            qrPayload: z.string().min(1).max(256),
-          })
-          .strict(),
+        z.union([
+          z
+            .object({
+              requestId: z.uuid(),
+              qrPayload: z.string().min(1).max(256),
+            })
+            .strict(),
+          z
+            .object({
+              requestId: z.uuid(),
+              userId: z.string().min(1).max(128),
+              reason,
+            })
+            .strict(),
+        ]),
         body,
       ),
     );
