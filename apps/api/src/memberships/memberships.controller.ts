@@ -37,7 +37,9 @@ const enrollmentFields = {
     .max(99)
     .refine((v) => new Set(v).size === v.length)
     .optional(),
+  bonus: z.boolean().default(false),
   pricePaid: programFields.price.optional(),
+  priceChangeReason: reason.optional(),
   eventId: z.string().min(1).max(128).optional(),
   paymentProofId: z.string().uuid().optional(),
   paymentMethod: z
@@ -97,9 +99,15 @@ export class MembershipsController {
           .object({
             eventId: z.string().min(1),
             endDate: dateOnly,
-            paymentMethod: z.enum(['Cash', 'Bank Transfer', 'Card', 'Other']),
+            bonus: z.boolean().optional(),
+            paymentMethod: z
+              .enum(['Cash', 'Bank Transfer', 'Card', 'Other'])
+              .optional(),
           })
-          .passthrough(),
+          .passthrough()
+          .refine((value) => value.bonus || value.paymentMethod, {
+            path: ['paymentMethod'],
+          }),
         body,
       );
     return this.service.assign(req.actor, {
@@ -146,9 +154,15 @@ export class MembershipsController {
           .object({
             eventId: z.string().min(1),
             endDate: dateOnly,
-            paymentMethod: z.enum(['Cash', 'Bank Transfer', 'Card', 'Other']),
+            bonus: z.boolean().optional(),
+            paymentMethod: z
+              .enum(['Cash', 'Bank Transfer', 'Card', 'Other'])
+              .optional(),
           })
-          .passthrough(),
+          .passthrough()
+          .refine((value) => value.bonus || value.paymentMethod, {
+            path: ['paymentMethod'],
+          }),
         body,
       );
     return this.service.renew(req.actor, id, {

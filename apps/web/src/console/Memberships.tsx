@@ -1,4 +1,5 @@
 import { EnrollmentDialog } from './DomainForms';
+import { DatePicker } from './DatePicker';
 import { Select } from './Select';
 import { Spinner } from './Shared';
 import { BusyLabel } from './Shared';
@@ -579,6 +580,7 @@ function MembershipDialog({
                 value={planId}
                 onValueChange={(value) => setPlanId(value)}
                 required
+                autoSelect
                 searchValue={planSearch}
                 onSearchChange={(next) => {
                   setPlanSearch(next);
@@ -651,9 +653,9 @@ function MembershipDialog({
             <div className="c-date-fields">
               <label>
                 {t('Start date')}
-                <input
+                <DatePicker
+                  aria-label={t('Start date')}
                   name="start"
-                  type="date"
                   required
                   min="1900-01-01"
                   max="9999-12-31"
@@ -662,9 +664,9 @@ function MembershipDialog({
               </label>
               <label>
                 {t('End date')}
-                <input
+                <DatePicker
+                  aria-label={t('End date')}
                   name="end"
-                  type="date"
                   required
                   min="1900-01-01"
                   max="9999-12-31"

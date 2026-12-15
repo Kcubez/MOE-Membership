@@ -13,6 +13,7 @@ export type PlanInput = {
   attendanceRates?: { typeId: string; price: string }[];
   programType?: string;
   eligibleCount?: number;
+  slotUnit?: 'day' | 'hour';
   price?: string;
   status?: string;
 };
@@ -123,6 +124,7 @@ export class PlansService {
           description: data.description ?? '',
           benefits: data.benefits ?? '',
         },
+        include: { category: true },
       });
       await audit(
         tx,

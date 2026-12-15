@@ -140,6 +140,7 @@ export function TrainingEvents({
                   <p>
                     Price: {e.price.toLocaleString()} · Time:{' '}
                     {e.eventTime || 'Not set'}
+                    {e.durationHours != null && ` · ${e.durationHours} h`}
                   </p>
                   {e.occurrences.length > 0 && (
                     <ul className="c-event-occurrences">

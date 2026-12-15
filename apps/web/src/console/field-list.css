@@ -637,3 +637,305 @@
     min-height: 32px;
   }
 }
+
+/* Event date slot cards & Enrollment attendance date selector */
+.fl-dates-section {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  background: #fafbfd;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.fl-slot-list {
+  display: grid;
+  gap: 12px;
+}
+
+.fl-slot-card {
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.fl-slot-card.is-filled {
+  border-color: rgba(237, 118, 29, 0.35);
+}
+
+.fl-slot-card.is-duplicate {
+  border-color: #d97706;
+  background: #fffdf5;
+}
+
+.fl-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.fl-slot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.fl-slot-badge svg {
+  width: 14px;
+  height: 14px;
+  color: var(--c-orange);
+}
+
+.fl-slot-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: var(--c-muted);
+}
+
+.fl-slot-pill.is-ready {
+  background: var(--c-soft);
+  color: var(--c-orange-dark);
+}
+
+.fl-slot-pill.is-warn {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+/* Segmented control for All event dates vs Choose specific dates */
+.fl-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #edf1f7;
+}
+
+.fl-form .fl-segmented-opt {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--c-muted);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.fl-segmented-opt input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.fl-segmented-opt.is-active {
+  background: #fff;
+  color: var(--c-ink);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.fl-segmented-opt:has(input:focus-visible) {
+  outline: 2px solid var(--c-orange);
+  outline-offset: 1px;
+}
+
+/* Enrollment attendance date cards with calendar tile */
+.fl-enrollment-dates .fl-enrollment-date-list {
+  display: grid;
+  gap: 10px;
+  max-height: 310px;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.fl-form .fl-enrollment-dates .fl-date-option {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.fl-form .fl-enrollment-dates .fl-date-option:hover:not(.is-locked) {
+  border-color: #cbd5e1;
+}
+
+.fl-form .fl-enrollment-dates .fl-date-option.is-selected {
+  border-color: rgba(237, 118, 29, 0.45);
+  background: linear-gradient(180deg, #fffdfb 0%, #fff8f2 100%);
+  box-shadow: 0 1px 2px rgba(237, 118, 29, 0.06);
+}
+
+.fl-form .fl-enrollment-dates .fl-date-option.is-locked {
+  cursor: default;
+}
+
+.fl-form .fl-enrollment-dates .fl-date-checkbox {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.fl-form
+  .fl-enrollment-dates
+  .fl-date-option:has(.fl-date-checkbox:focus-visible) {
+  outline: 3px solid #f6b47f;
+  outline-offset: 1px;
+}
+
+.fl-date-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  min-height: 48px;
+  flex: 0 0 46px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  overflow: hidden;
+  text-align: center;
+}
+
+.fl-date-tile-month {
+  width: 100%;
+  padding: 2px 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: #f1f5f9;
+  color: var(--c-muted);
+  line-height: 1.25;
+}
+
+.fl-date-option.is-selected .fl-date-tile {
+  border-color: rgba(237, 118, 29, 0.4);
+}
+
+.fl-date-option.is-selected .fl-date-tile-month {
+  background: var(--c-orange);
+  color: #fff;
+}
+
+.fl-date-tile-day {
+  font-size: 16px;
+  font-weight: 750;
+  color: var(--c-ink);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.fl-date-details {
+  display: grid;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fl-date-details strong {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--c-ink);
+}
+
+.fl-date-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fl-date-time svg {
+  width: 13px;
+  height: 13px;
+}
+
+.fl-date-details small {
+  font-size: 12px;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+
+.fl-date-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #fff;
+  color: #fff;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.fl-date-check svg {
+  width: 14px;
+  height: 14px;
+}
+
+.fl-date-check.is-checked {
+  border-color: var(--c-orange);
+  background: var(--c-orange);
+}
+
+@media (max-width: 500px) {
+  .fl-segmented {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

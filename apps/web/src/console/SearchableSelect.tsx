@@ -9,7 +9,13 @@ import {
 import { createPortal } from 'react-dom';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 import { useText } from './i18n';
-type Option = { value: string; text: ReactNode; disabled?: boolean };
+type Option = {
+  value: string;
+  text: ReactNode;
+  disabled?: boolean;
+  badge?: string;
+  highlight?: string;
+};
 export function SearchableSelect({
   onLoadMore,
   options,
@@ -49,6 +55,7 @@ export function SearchableSelect({
   const labels = useRef(new Map<string, ReactNode>());
   for (const option of options)
     if (option.value) labels.current.set(option.value, option.text);
+  const selectedOption = options.find((o) => o.value === value);
   const menu = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({
     top: 0,
@@ -92,12 +99,20 @@ export function SearchableSelect({
     };
   }, [open]);
   const choices = options.filter((o) => o.value && !o.disabled);
+  const selectedIndex = choices.findIndex((o) => o.value === value);
   useEffect(() => {
-    setActive(-1);
-  }, [searchValue, loading]);
+    setActive(selectedIndex);
+  }, [searchValue, loading, open, selectedIndex]);
   useEffect(() => {
     if (!open) return;
     input.current?.focus({ preventScroll: true });
+    if (selectedIndex >= 0) {
+      requestAnimationFrame(() => {
+        document
+          .getElementById(`${listId}-${selectedIndex}`)
+          ?.scrollIntoView({ block: 'nearest' });
+      });
+    }
     const outside = (e: PointerEvent) => {
       if (
         !root.current?.contains(e.target as Node) &&
@@ -107,7 +122,7 @@ export function SearchableSelect({
     };
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
-  }, [open]);
+  }, [open, listId, selectedIndex]);
   function choose(option: Option) {
     onValueChange(option.value);
     setOpen(false);
@@ -143,7 +158,7 @@ export function SearchableSelect({
         ref={trigger}
         id={id}
         type="button"
-        className={`c-select ${className ?? ''}`}
+        className={`c-select${!value ? ' is-placeholder' : ''}${selectedOption?.highlight ? ' has-highlight' : ''} ${className ?? ''}`}
         {...aria}
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -151,10 +166,15 @@ export function SearchableSelect({
         disabled={disabled}
         onClick={() => setOpen(!open)}
       >
-        <span>
-          {labels.current.get(value) ??
-            options.find((o) => !o.value)?.text ??
-            t('Search')}
+        <span className="c-select-trigger-content">
+          <span className="c-select-trigger-label">
+            {labels.current.get(value) ??
+              options.find((o) => !o.value)?.text ??
+              t('Search')}
+          </span>
+          {selectedOption?.badge && (
+            <span className="c-option-badge">{selectedOption.badge}</span>
+          )}
         </span>
         <ChevronDownIcon />
       </button>
@@ -222,12 +242,19 @@ export function SearchableSelect({
                     id={`${listId}-${i}`}
                     role="option"
                     aria-selected={value === o.value}
-                    className={`c-select-option ${active === i ? 'is-highlighted' : ''}`}
+                    className={`c-select-option${o.highlight ? ' is-enrolled' : ''}${value === o.value ? ' is-selected' : ''}${active === i ? ' is-highlighted' : ''}`}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => choose(o)}
                   >
-                    {o.text}
-                    {value === o.value && <CheckIcon />}
+                    <span className="c-option-label">{o.text}</span>
+                    <span className="c-option-tail">
+                      {o.badge && (
+                        <span className="c-option-badge">{o.badge}</span>
+                      )}
+                      {value === o.value && (
+                        <CheckIcon className="c-combobox-check" />
+                      )}
+                    </span>
                   </div>
                 ))
               ) : (

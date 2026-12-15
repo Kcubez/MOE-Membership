@@ -1,0 +1,13 @@
+import type { Plan } from './catalog';
+
+export const createDefaults: {
+  program?: Plan;
+  event?: { planId: string; eventType: string; time: string; venue: string };
+  enrollment?: { planId: string; eventId: string; eventType: string };
+} = {};
+
+export function clearCreateDefaults() {
+  delete createDefaults.program;
+  delete createDefaults.event;
+  delete createDefaults.enrollment;
+}

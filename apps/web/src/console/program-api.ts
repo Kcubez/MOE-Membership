@@ -16,6 +16,7 @@ export type TrainingEvent = {
   attendanceMode?: { name: string };
   price: string;
   eventTime: string | null;
+  durationHours: number | null;
   venue: string | null;
   meetingLink: string | null;
   capacity: number | null;

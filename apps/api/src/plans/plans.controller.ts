@@ -34,6 +34,7 @@ const input = z
     attendanceType: programFields.attendanceType.optional(),
     attendanceRates: attendanceRates.optional(),
     eligibleCount: programFields.eligibleCount.optional(),
+    slotUnit: programFields.slotUnit,
     price: programFields.price.optional(),
     status: programFields.status.optional(),
   })

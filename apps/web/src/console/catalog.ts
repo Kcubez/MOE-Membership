@@ -7,6 +7,7 @@ export type Plan = {
   category: Category | null;
   programType: string;
   eligibleCount: number | null;
+  slotUnit: 'day' | 'hour';
   price: string;
   status: string;
   id: string;
@@ -26,6 +27,7 @@ export type Membership = {
   programTypeSnapshot: string | null;
   occurrenceIds: string[];
   attendanceDates: { id: string; name: string; date: string }[];
+  bonus: boolean;
   pricePaid: string | null;
   paymentMethod: string | null;
   paymentReference: string | null;
@@ -65,6 +67,7 @@ export type PlanInput = {
   attendanceRates: Plan['attendanceRates'];
   categoryId: string;
   eligibleCount: number;
+  slotUnit: Plan['slotUnit'];
   price: string;
   status: string;
   name: string;
@@ -95,6 +98,8 @@ export const catalogApi = {
     call<Page<Plan>>(`/admin/programs?${query({ limit: 20, ...values })}`, {
       signal,
     }),
+  getPlan: (id: string) =>
+    call<Plan>(`/admin/programs/${encodeURIComponent(id)}`),
   createPlan: (body: PlanInput) =>
     call<Plan>('/admin/programs', { method: 'POST', body }),
   editPlan: (id: string, body: PlanInput & { version: number }) =>
@@ -125,6 +130,7 @@ export const catalogApi = {
       cursor?: string;
       status?: string;
       planId?: string;
+      userId?: string;
       limit?: number;
     },
     signal?: AbortSignal,

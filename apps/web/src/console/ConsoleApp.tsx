@@ -1,3 +1,4 @@
+import { clearCreateDefaults } from './create-defaults';
 import { Categories } from './Categories';
 import { TrainingEvents } from './TrainingEvents';
 import { memberSection } from './member-routes';
@@ -69,12 +70,12 @@ const pages: { key: string; label: string; icon: Icon; pending?: boolean }[] = [
   { key: 'attendance-types', label: 'Attendance Types', icon: ReaderIcon },
   { key: 'categories', label: 'Program Types', icon: ReaderIcon },
   { key: 'plans', label: 'Programs', icon: ReaderIcon },
-  { key: 'memberships', label: 'Enrollments', icon: IdCardIcon },
   {
     key: 'sessions',
     label: 'Training events',
     icon: CalendarIcon,
   },
+  { key: 'memberships', label: 'Enrollments', icon: IdCardIcon },
   { key: 'scanner', label: 'QR scanner', icon: Crosshair2Icon },
   {
     key: 'attendance',
@@ -212,6 +213,7 @@ function Console({
   const authError = useCallback((error: unknown) => {
     if (error instanceof ApiError) {
       if (error.status === 401) {
+        clearCreateDefaults();
         setUser(null);
         setNotice({
           text: 'Your session has expired. Please sign in again.',
@@ -283,6 +285,7 @@ function Console({
   }, [address, user, checking, restoreError]);
   const changed = useCallback(() => setRevision((value) => value + 1), []);
   const signedOut = useCallback((text: string) => {
+    clearCreateDefaults();
     setUser(null);
     const loginPath = '/login';
     window.history.replaceState(null, '', loginPath);

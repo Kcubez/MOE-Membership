@@ -849,6 +849,76 @@ test(
       ).body;
       assert.equal(customEvent.price, '250');
       assert.equal(customEvent.attendanceMode.name, customType.name);
+      const hourlyProgram = (
+        await write('/admin/programs', {
+          ...programBody,
+          name: 'Six-hour Program',
+          categoryId: anotherCategory.id,
+          eligibleCount: 6,
+          slotUnit: 'hour',
+        }).expect(200)
+      ).body;
+      assert.equal(hourlyProgram.slotUnit, 'hour');
+      const hourlyEventBody = {
+        ...eventBody,
+        name: 'Six-hour session',
+        planId: hourlyProgram.id,
+        planVersion: hourlyProgram.version,
+      };
+      await write('/admin/training-events', hourlyEventBody).expect(409);
+      const hourlyEvent = (
+        await write('/admin/training-events', {
+          ...hourlyEventBody,
+          dates: [{ date: day }],
+        }).expect(200)
+      ).body;
+      assert.equal(hourlyEvent.durationHours, 6);
+      assert.equal(hourlyEvent.occurrences.length, 1);
+      const hourlyEnrollmentInput = {
+        userId: member.user.id,
+        planId: hourlyProgram.id,
+        planVersion: hourlyProgram.version,
+        eventId: hourlyEvent.id,
+        startDate: day,
+        endDate: shift(1),
+        paymentMethod: 'Cash',
+        reason: 'Enroll in one six-hour session',
+      };
+      await write('/admin/enrollments', {
+        ...hourlyEnrollmentInput,
+        pricePaid: '1',
+      }).expect(409);
+      const hourlyEnrollment = (
+        await write('/admin/enrollments', {
+          ...hourlyEnrollmentInput,
+          pricePaid: '1',
+          priceChangeReason: 'Approved price adjustment',
+        }).expect(200)
+      ).body;
+      const priceAudit = await pool.query(
+        'SELECT "after" FROM domain_audit WHERE "entityId" = $1 AND action = $2',
+        [hourlyEnrollment.id, 'membership.assigned'],
+      );
+      assert.equal(
+        priceAudit.rows[0].after.priceChangeReason,
+        'Approved price adjustment',
+      );
+      assert.equal(priceAudit.rows[0].after.originalPrice, hourlyEvent.price);
+      assert.equal(hourlyEnrollment.totalVisits, 1);
+      const bonusMember = await sign('Bonus Member', '09791234989');
+      const bonusEnrollment = (
+        await write('/admin/enrollments', {
+          ...hourlyEnrollmentInput,
+          userId: bonusMember.user.id,
+          bonus: true,
+          pricePaid: '999',
+          paymentMethod: undefined,
+        }).expect(200)
+      ).body;
+      assert.equal(bonusEnrollment.bonus, true);
+      assert.equal(bonusEnrollment.pricePaid, '0');
+      assert.equal(bonusEnrollment.paymentMethod, null);
+      assert.equal(bonusEnrollment.paymentProofId, null);
     } finally {
       await app.close();
       await pool.end();

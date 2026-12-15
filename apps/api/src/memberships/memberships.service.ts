@@ -79,6 +79,7 @@ function snapshot(item: Membership) {
     cancellationReason: item.cancellationReason,
     renewedFromId: item.renewedFromId,
     programTypeSnapshot: item.programTypeSnapshot,
+    bonus: item.bonus,
     pricePaid: item.pricePaid?.toString() ?? null,
     paymentMethod: item.paymentMethod,
     paymentReference: item.paymentReference,
@@ -97,7 +98,9 @@ export type AssignInput = {
   eventId?: string;
   paymentProofId?: string;
   occurrenceIds?: string[];
+  bonus?: boolean;
   pricePaid?: string;
+  priceChangeReason?: string;
   paymentMethod?: string;
   paymentReference?: string;
   notes?: string;
@@ -236,15 +239,8 @@ export class MembershipsService {
         let selected: { id: string; meetupDate: Date }[] = [];
         let eventId = input.eventId;
         let eventPrice = plan.price;
+        let allowance = plan.eligibleCount;
         if (configured) {
-          if (
-            input.totalVisits !== undefined &&
-            input.totalVisits !== plan.eligibleCount
-          )
-            conflict(
-              'PROGRAM_ALLOWANCE_FIXED',
-              'Eligible count is defined by the program.',
-            );
           // Infer the parent only for existing clients explicitly sending occurrence IDs.
           if (!eventId && !input.requireConfigured && ids.length) {
             const parents = await tx.meetupSession.findMany({
@@ -280,6 +276,15 @@ export class MembershipsService {
               'INVALID_EVENT',
               'Choose an assigned event of the selected program.',
             );
+          allowance = event.durationHours === null ? plan.eligibleCount : 1;
+          if (
+            input.totalVisits !== undefined &&
+            input.totalVisits !== allowance
+          )
+            conflict(
+              'PROGRAM_ALLOWANCE_FIXED',
+              'Attendance allowance is defined by the event schedule.',
+            );
           const rates = plan.attendanceRates as { typeId: string }[];
           if (
             !event.attendanceMode.active ||
@@ -297,7 +302,7 @@ export class MembershipsService {
           if (
             !selected.length ||
             (ids.length && selected.length !== ids.length) ||
-            selected.length > plan.eligibleCount! ||
+            selected.length > allowance! ||
             new Set(
               selected.map((o) => o.meetupDate.toISOString().slice(0, 10)),
             ).size !== selected.length
@@ -306,7 +311,7 @@ export class MembershipsService {
               'INVALID_DATES',
               'Choose only distinct dates belonging to the selected event, within the program allowance.',
             );
-          if (input.paymentMethod === 'Bank Transfer') {
+          if (!input.bonus && input.paymentMethod === 'Bank Transfer') {
             if (!input.paymentProofId)
               conflict(
                 'PAYMENT_PROOF_REQUIRED',
@@ -326,7 +331,7 @@ export class MembershipsService {
                 'INVALID_PAYMENT_PROOF',
                 'Upload your own unused payment screenshot.',
               );
-          } else if (input.paymentProofId)
+          } else if (!input.bonus && input.paymentProofId)
             conflict(
               'INVALID_PAYMENT_PROOF',
               'Screenshots are only attached to Bank Transfer payments.',
@@ -368,7 +373,7 @@ export class MembershipsService {
             'DATES_OUTSIDE_VALIDITY',
             'Validity must include the selected attendance dates.',
           );
-        const total = configured ? plan.eligibleCount! : input.totalVisits;
+        const total = configured ? allowance : input.totalVisits;
         if (!total)
           conflict(
             'PROGRAM_NOT_CONFIGURED',
@@ -386,6 +391,14 @@ export class MembershipsService {
           )
             throw new NotFoundException();
         }
+        const pricePaid = input.bonus ? '0' : (input.pricePaid ?? eventPrice);
+        const priceChanged = !eventPrice.equals(pricePaid);
+        const priceChangeReason = input.priceChangeReason?.trim();
+        if (priceChanged && !input.bonus && !priceChangeReason)
+          conflict(
+            'PRICE_CHANGE_REASON_REQUIRED',
+            'Enter a reason for changing the enrollment price.',
+          );
         const item = await tx.membership.create({
           data: {
             userId: input.userId,
@@ -394,10 +407,11 @@ export class MembershipsService {
             totalVisits: total,
             programTypeSnapshot: configured ? plan.programType : null,
             eventId: configured ? eventId : null,
-            paymentProofId: input.paymentProofId,
-            pricePaid: input.pricePaid ?? eventPrice,
-            paymentMethod: input.paymentMethod,
-            paymentReference: input.paymentReference,
+            bonus: input.bonus ?? false,
+            pricePaid,
+            paymentProofId: input.bonus ? null : input.paymentProofId,
+            paymentMethod: input.bonus ? null : input.paymentMethod,
+            paymentReference: input.bonus ? null : input.paymentReference,
             notes: input.notes ?? '',
             occurrences: { create: selected.map((o) => ({ sessionId: o.id })) },
             renewedFromId: renewedFromId || null,
@@ -412,7 +426,17 @@ export class MembershipsService {
           renewedFromId ? 'membership.renewed' : 'membership.assigned',
           input.reason,
           undefined,
-          snapshot(item),
+          {
+            ...snapshot(item),
+            ...(priceChanged
+              ? {
+                  originalPrice: eventPrice.toString(),
+                  ...(priceChangeReason && !input.bonus
+                    ? { priceChangeReason }
+                    : {}),
+                }
+              : {}),
+          },
         );
         return view(item);
       },
@@ -431,7 +455,9 @@ export class MembershipsService {
       eventId?: string;
       paymentProofId?: string;
       occurrenceIds?: string[];
+      bonus?: boolean;
       pricePaid?: string;
+      priceChangeReason?: string;
       paymentMethod?: string;
       paymentReference?: string;
       notes?: string;

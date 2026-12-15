@@ -6170,6 +6170,12 @@
                     "type": "string",
                     "format": "date"
                   },
+                  "priceChangeReason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "Required when the enrollment price differs from the event price."
+                  },
                   "pricePaid": {
                     "oneOf": [
                       {
@@ -9399,6 +9405,12 @@
           "endDate": {
             "type": "string",
             "format": "date"
+          },
+          "priceChangeReason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Required when the enrollment price differs from the event price."
           },
           "pricePaid": {
             "oneOf": [

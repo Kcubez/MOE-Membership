@@ -663,6 +663,33 @@ Object.assign(my, {
     'ဤအစီအစဉ်ကို သိမ်းဆည်းရန် တက်ရောက်မှု အမျိုးအစား အနည်းဆုံး တစ်ခု ရွေးချယ်ပါ။',
   'Inactive programs cannot be enrolled.':
     'ပိတ်ထားသော အစီအစဉ်များတွင် စာရင်းသွင်း၍ မရပါ။',
+  'Select date': 'ရက်စွဲ ရွေးပါ',
+  'Choose date': 'ရက်စွဲ ရွေးချယ်ပါ',
+  'Clear date': 'ရက်စွဲ ဖျက်မည်',
+  'Previous month': 'ယခင်လ',
+  'Next month': 'နောက်လ',
+  Month: 'လ',
+  Year: 'နှစ်',
+  Today: 'ယနေ့',
+  Clear: 'ဖျက်မည်',
+  'Event dates': 'ပွဲရက်စွဲများ',
+  scheduled: 'သတ်မှတ်ပြီး',
+  'Duplicate date': 'ရက်စွဲ တူနေပါသည်',
+  'Not set': 'မသတ်မှတ်ရသေးပါ',
+  'Slots from the program’s eligible count. Each date defaults to the event address and time; change a row to override it.':
+    'အစီအစဉ်၏ တက်ခွင့်ရက် အရေအတွက်အတိုင်း ရက်စွဲများ ထည့်သွင်းပါ။ ရက်တစ်ခုချင်းစီအတွက် နေရာနှင့် အချိန်ကို သီးသန့်ပြောင်းလဲနိုင်ပါသည်။',
+  'Select time': 'အချိန် ရွေးပါ',
+  'Choose time': 'အချိန် ရွေးချယ်ပါ',
+  'Clear time': 'အချိန် ဖျက်မည်',
+  Hr: 'နာရီ',
+  Min: 'မိနစ်',
+  Now: 'ယခုအချိန်',
+  Done: 'ပြီးပြီ',
+  'Already enrolled': 'စာရင်းသွင်းပြီးသား',
+  'This member has already enrolled in this program.':
+    'ဤအဖွဲ့ဝင်သည် ဤအစီအစဉ်တွင် စာရင်းသွင်းပြီးသားဖြစ်ပါသည်။',
+  'You can adjust the enrollment price below if offering a returning-member discount.':
+    'အဖွဲ့ဝင်ဟောင်း လျှော့ဈေးပေးလိုပါက အောက်ပါ ဈေးနှုန်းကွက်တွင် ပြင်ဆင်နိုင်ပါသည်။',
 });
 const displayTerms: Record<string, string> = {
   Memberships: 'Enrollments',

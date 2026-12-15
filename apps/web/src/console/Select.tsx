@@ -19,12 +19,15 @@ type OptionProps = {
   value?: string | number;
   children?: ReactNode;
   disabled?: boolean;
+  'data-badge'?: string;
+  'data-highlight'?: string;
 };
 type Props = {
   onLoadMore?: () => void;
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   loading?: boolean;
+  autoSelect?: boolean;
   children: ReactNode;
   value?: string;
   defaultValue?: string;
@@ -43,6 +46,7 @@ export function Select({
   searchValue,
   onSearchChange,
   loading,
+  autoSelect,
   value,
   defaultValue,
   onValueChange,
@@ -59,11 +63,31 @@ export function Select({
       value: String(child.props.value ?? ''),
       text: child.props.children,
       disabled: child.props.disabled,
+      badge: child.props['data-badge'],
+      highlight: child.props['data-highlight'],
     }));
   const [internal, setInternal] = useState(
     defaultValue ?? options[0]?.value ?? '',
   );
   const selected = value ?? internal;
+  const firstValidValue =
+    options.find((o) => o.value && !o.disabled)?.value ?? '';
+  const onChangeRef = useRef(onValueChange);
+  onChangeRef.current = onValueChange;
+  useEffect(() => {
+    if (
+      !autoSelect ||
+      disabled ||
+      loading ||
+      searchValue ||
+      selected ||
+      !firstValidValue
+    ) {
+      return;
+    }
+    setInternal(firstValidValue);
+    onChangeRef.current?.(firstValidValue);
+  }, [autoSelect, disabled, loading, searchValue, selected, firstValidValue]);
   const [open, setOpen] = useState(false),
     [container, setContainer] = useState<HTMLElement>();
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -123,7 +147,7 @@ export function Select({
         ref={attach}
         id={id}
         {...aria}
-        className={`c-select ${className || ''}`}
+        className={`c-select${!selected ? ' is-placeholder' : ''} ${className || ''}`}
         onInvalid={(e) => {
           e.preventDefault();
           trigger.current?.focus();

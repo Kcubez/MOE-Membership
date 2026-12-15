@@ -27,6 +27,7 @@ export const programFields = {
   programType: z.enum(['Training and Event', 'Membership', 'Advisor']),
   attendanceType,
   eligibleCount: z.number().int().min(1).max(99),
+  slotUnit: z.enum(['day', 'hour']).optional(),
   price: amount,
   status: z.enum(['Active', 'Inactive']),
 };

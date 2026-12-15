@@ -230,13 +230,18 @@ export class ProgramsService {
             'PROGRAM_UNAVAILABLE',
             'Choose an active program with an active Program Type, Attendance Type and eligible count configured.',
           );
+        const durationHours =
+          program.slotUnit === 'hour' ? program.eligibleCount : null;
+        const scheduleDays = durationHours === null ? program.eligibleCount : 1;
         if (
-          input.dates.length !== program.eligibleCount ||
+          input.dates.length !== scheduleDays ||
           input.dates.some((d) => d.date < yangonToday())
         )
           conflict(
             'INVALID_DATES',
-            'Provide the required number of distinct dates from today onward.',
+            durationHours === null
+              ? 'Provide the required number of distinct dates from today onward.'
+              : 'Provide one start date from today onward for the hourly slot.',
           );
         const rates = program.attendanceRates as {
           typeId: string;
@@ -283,6 +288,7 @@ export class ProgramsService {
             eventType,
             price: input.price ?? rate?.price ?? program.price,
             eventTime: input.eventTime,
+            durationHours,
             venue: offline ? input.venue : null,
             meetingLink: offline ? null : input.meetingLink,
             capacity: input.capacity,

@@ -1,4 +1,5 @@
 import { FloatingPickerMenu } from './FloatingPickerMenu';
+import { DatePicker } from './DatePicker';
 import { Select } from './Select';
 import { InlineLoading } from './Shared';
 import { Spinner } from './Shared';
@@ -168,22 +169,23 @@ export function Sessions({
         <div className="c-session-dates">
           <label>
             {t('From date')}
-            <input
-              type="date"
+            <DatePicker
+              aria-label={t('From date')}
               value={from}
-              onChange={(event) => {
-                setFrom(event.target.value);
+              onChange={(next) => {
+                setFrom(next);
                 reset();
               }}
             />
           </label>
           <label>
             {t('To date')}
-            <input
-              type="date"
+            <DatePicker
+              aria-label={t('To date')}
+              min={from || undefined}
               value={to}
-              onChange={(event) => {
-                setTo(event.target.value);
+              onChange={(next) => {
+                setTo(next);
                 reset();
               }}
             />
@@ -602,6 +604,7 @@ function SessionDialog({
               <Select
                 aria-label={t('Program')}
                 required
+                autoSelect
                 searchValue={search}
                 onSearchChange={(next) => {
                   setSearch(next);
@@ -643,9 +646,9 @@ function SessionDialog({
             )}
             <label>
               {t('Meetup date')}
-              <input
+              <DatePicker
+                aria-label={t('Meetup date')}
                 name="date"
-                type="date"
                 required
                 min="1900-01-01"
                 max="9999-12-31"

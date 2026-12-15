@@ -1,3 +1,5 @@
+import { DatePicker } from './DatePicker';
+import { TimePicker } from './TimePicker';
 import { Select } from './Select';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, consoleApi, messageOf, type Account } from './client';
@@ -254,14 +256,13 @@ export function Backfill({
           >
             <label>
               {t('Meetup date')}
-              <input
+              <DatePicker
                 aria-label={t('Meetup date')}
-                type="date"
                 required
                 max={yesterday()}
                 value={date}
-                onChange={(e) => {
-                  setDate(e.target.value);
+                onChange={(next) => {
+                  setDate(next);
                   setSessionCursor(undefined);
                 }}
               />
@@ -271,6 +272,7 @@ export function Backfill({
               <Select
                 aria-label={t('Event')}
                 required
+                autoSelect
                 onLoadMore={
                   sessionNext ? () => setSessionCursor(sessionNext) : undefined
                 }
@@ -324,11 +326,11 @@ export function Backfill({
             )}
             <label>
               {t('Attendance time (Myanmar)')}
-              <input
-                type="time"
+              <TimePicker
+                aria-label={t('Attendance time (Myanmar)')}
                 required
                 value={time}
-                onChange={(e) => setTime(e.target.value)}
+                onChange={setTime}
               />
             </label>
             <label>

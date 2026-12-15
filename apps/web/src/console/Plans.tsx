@@ -1,3 +1,4 @@
+import { createDefaults } from './create-defaults';
 import { Field, ProgramFields } from './DomainForms';
 import { Select } from './Select';
 import { Spinner } from './Shared';
@@ -202,7 +203,7 @@ export function Plans({
                   <p>
                     {plan.eligibleCount === null
                       ? 'Configure eligible count before use'
-                      : `${plan.eligibleCount} eligible days`}{' '}
+                      : `${plan.slotUnit === 'hour' ? `${plan.eligibleCount}-hour slot` : `${plan.eligibleCount} scheduled day(s)`}`}{' '}
                     · {plan.price} · {plan.status}
                   </p>
                   <p className="c-plan-description">
@@ -363,6 +364,8 @@ function PlanDialog({
 }) {
   const t = useText();
   const plan = 'plan' in action ? action.plan : undefined;
+  const [reuse, setReuse] = useState(false);
+  const defaults = reuse ? createDefaults.program : undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const title =
@@ -409,6 +412,10 @@ function PlanDialog({
           })),
           categoryId: String(form.get('categoryId') || ''),
           eligibleCount: Number(form.get('eligibleCount')),
+          slotUnit:
+            form.get('slotUnit') === 'hour'
+              ? ('hour' as const)
+              : ('day' as const),
           price: String(form.get('price') || ''),
           status: String(form.get('status') || ''),
           reason,
@@ -420,7 +427,7 @@ function PlanDialog({
             ...body,
             version: action.plan.version,
           });
-        else await catalogApi.createPlan(body);
+        else createDefaults.program = await catalogApi.createPlan(body);
         onDone(
           action.kind === 'edit'
             ? 'Program updated. Existing memberships kept their original quota.'
@@ -450,6 +457,15 @@ function PlanDialog({
       <form className="c-form fl-form" onSubmit={submit}>
         {(action.kind === 'edit' || action.kind === 'create') && (
           <>
+            {action.kind === 'create' && createDefaults.program && !reuse && (
+              <button
+                type="button"
+                className="c-button secondary small"
+                onClick={() => setReuse(true)}
+              >
+                {t('Use last program settings')}
+              </button>
+            )}
             <Field
               label="Program name"
               hint="3–100 characters · unique within the same program type."
@@ -464,7 +480,7 @@ function PlanDialog({
                 defaultValue={plan?.name}
               />
             </Field>
-            <ProgramFields plan={plan} />
+            <ProgramFields key={String(reuse)} plan={plan ?? defaults} />
             <Field
               label="Description"
               hint="Max 500 characters · shown in the Enrollment Programs list."
@@ -474,7 +490,8 @@ function PlanDialog({
                 name="description"
                 maxLength={500}
                 rows={2}
-                defaultValue={plan?.description}
+                key={String(reuse)}
+                defaultValue={plan?.description ?? defaults?.description}
               />
             </Field>
           </>

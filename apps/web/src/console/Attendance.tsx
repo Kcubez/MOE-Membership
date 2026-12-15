@@ -1,3 +1,4 @@
+import { DatePicker } from './DatePicker';
 import { Select } from './Select';
 import { Backfill } from './Backfill';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -130,19 +131,19 @@ export function Attendance({
           </label>
           <label>
             {t('From date')}
-            <input
-              type="date"
+            <DatePicker
+              aria-label={t('From date')}
               value={draft.from}
-              onChange={(e) => setDraft({ ...draft, from: e.target.value })}
+              onChange={(next) => setDraft({ ...draft, from: next })}
             />
           </label>
           <label>
             {t('To date')}
-            <input
-              type="date"
+            <DatePicker
+              aria-label={t('To date')}
               min={draft.from || undefined}
               value={draft.to}
-              onChange={(e) => setDraft({ ...draft, to: e.target.value })}
+              onChange={(next) => setDraft({ ...draft, to: next })}
             />
           </label>
           <label>
