@@ -1,4 +1,4 @@
-import { programFields } from '../programs/contracts.js';
+import { attendanceRates, programFields } from '../programs/contracts.js';
 import {
   Controller,
   Get,
@@ -32,6 +32,7 @@ const input = z
     categoryId: programFields.categoryId.optional(),
     programType: programFields.programType.optional(),
     attendanceType: programFields.attendanceType.optional(),
+    attendanceRates: attendanceRates.optional(),
     eligibleCount: programFields.eligibleCount.optional(),
     price: programFields.price.optional(),
     status: programFields.status.optional(),
@@ -83,6 +84,8 @@ export class PlansController {
       parse(
         req.path.includes('/programs')
           ? input.extend(programFields).extend({
+              programType: programFields.programType.optional(),
+              attendanceType: programFields.attendanceType.optional(),
               name: z.string().trim().min(3).max(100),
               description: z.string().trim().max(500).default(''),
               benefits: z.string().max(4000).default(''),
@@ -103,6 +106,8 @@ export class PlansController {
       parse<PlanInput & { version: number }>(
         (req.path.includes('/programs')
           ? input.extend(programFields).extend({
+              programType: programFields.programType.optional(),
+              attendanceType: programFields.attendanceType.optional(),
               name: z.string().trim().min(3).max(100),
               description: z.string().trim().max(500).optional(),
               benefits: z.string().trim().max(4000).optional(),

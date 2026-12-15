@@ -66,7 +66,8 @@ const MemberApp = lazy(() =>
 const pages: { key: string; label: string; icon: Icon; pending?: boolean }[] = [
   { key: 'overview', label: 'Overview', icon: DashboardIcon },
   { key: 'users', label: 'Users & admins', icon: PersonIcon },
-  { key: 'categories', label: 'Categories', icon: ReaderIcon },
+  { key: 'attendance-types', label: 'Attendance Types', icon: ReaderIcon },
+  { key: 'categories', label: 'Program Types', icon: ReaderIcon },
   { key: 'plans', label: 'Programs', icon: ReaderIcon },
   { key: 'memberships', label: 'Enrollments', icon: IdCardIcon },
   {
@@ -119,7 +120,7 @@ function allowedPages(role: string) {
     (item) =>
       role === 'system_admin' ||
       (role === 'management_admin' &&
-        !['reports', 'audit-logs'].includes(item.key)) ||
+        !['reports', 'audit-logs', 'attendance-types'].includes(item.key)) ||
       (role === 'event_admin' && ['scanner', 'attendance'].includes(item.key)),
   );
 }
@@ -600,8 +601,10 @@ function Console({
               onNotice={(text) => setNotice({ text, success: true })}
               onSignedOut={signedOut}
             />
-          ) : current.key === 'categories' ? (
+          ) : ['categories', 'attendance-types'].includes(current.key) ? (
             <Categories
+              key={current.key}
+              attendance={current.key === 'attendance-types'}
               onAuthError={authError}
               onNotice={(text) => setNotice({ text, success: true })}
             />

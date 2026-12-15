@@ -631,6 +631,8 @@ Object.assign(my, {
     'ယခင်ရက်စွဲများနှင့် မှတ်တမ်းများကို ဤနေရာတွင် ထိန်းသိမ်းထားပါသည်။',
   'Change training event status': 'သင်တန်း သို့မဟုတ် ပွဲ အခြေအနေ ပြောင်းမည်',
   'Change status': 'အခြေအနေ ပြောင်းမည်',
+  'Program Type': 'အစီအစဉ် အမျိုးအစား',
+  'Program Types': 'အစီအစဉ် အမျိုးအစားများ',
   'Program type': 'အစီအစဉ် အမျိုးအစား',
   'Eligible count': 'တက်ခွင့်ရက် အရေအတွက်',
   Price: 'ဈေးနှုန်း',
@@ -646,6 +648,21 @@ Object.assign(my, {
   'Payment reference': 'ငွေပေးချေမှု မှတ်ချက်',
   Notes: 'မှတ်စု',
   'Internal only.': 'ရုံးတွင်း အသုံးပြုရန်သာ။',
+  'Attendance types and prices': 'တက်ရောက်မှု အမျိုးအစားနှင့် ဈေးနှုန်းများ',
+  'Master price': 'အဓိက ဈေးနှုန်း',
+  'Apply master price': 'အဓိက ဈေးနှုန်း အသုံးပြုမည်',
+  enabled: 'ဖွင့်ထားသည်',
+  'Enable at least one attendance mode and set its price for this program.':
+    'တက်ရောက်မှု အမျိုးအစား အနည်းဆုံး တစ်ခုကို ဖွင့်ပြီး ဈေးနှုန်း သတ်မှတ်ပါ။',
+  'In-person venue': 'လူကိုယ်တိုင် တက်ရောက်ရန်',
+  'Online meeting link': 'အွန်လိုင်း လင့်ခ်ဖြင့် တက်ရောက်ရန်',
+  'Not offered': 'မရနိုင်ပါ',
+  'No active attendance types available.':
+    'အသုံးပြုနိုင်သော တက်ရောက်မှု အမျိုးအစား မရှိသေးပါ။',
+  'Select at least one attendance type to save this program.':
+    'ဤအစီအစဉ်ကို သိမ်းဆည်းရန် တက်ရောက်မှု အမျိုးအစား အနည်းဆုံး တစ်ခု ရွေးချယ်ပါ။',
+  'Inactive programs cannot be enrolled.':
+    'ပိတ်ထားသော အစီအစဉ်များတွင် စာရင်းသွင်း၍ မရပါ။',
 });
 const displayTerms: Record<string, string> = {
   Memberships: 'Enrollments',

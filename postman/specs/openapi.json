@@ -5248,7 +5248,6 @@
                 },
                 "required": [
                   "categoryId",
-                  "programType",
                   "eligibleCount",
                   "price",
                   "status",
@@ -9157,7 +9156,6 @@
         },
         "required": [
           "categoryId",
-          "programType",
           "eligibleCount",
           "price",
           "status",
@@ -9273,11 +9271,10 @@
           "staffIds",
           "dates",
           "reason",
-          "categoryId",
           "eventTime"
         ],
         "additionalProperties": false,
-        "description": "All program types allowed. Required active Category must match selected active configured Program. Attendance Type is derived from Program; callers cannot override it. Price defaults from Program and is editable. Exactly Eligible Count distinct future/today dates. Per-date address/link and time default from event-level values and may override them. Capacity is hidden in current UI; retained for legacy records."
+        "description": "All program types allowed. Program Type is derived from the selected active, configured Program. If supplied by an existing client, categoryId must match the Program. Attendance Type is derived from Program; callers cannot override it. Price defaults from Program and is editable. Exactly Eligible Count distinct future/today dates. Per-date address/link and time default from event-level values and may override them. Capacity is hidden in current UI; retained for legacy records."
       },
       "TrainingEvent": {
         "type": "object",

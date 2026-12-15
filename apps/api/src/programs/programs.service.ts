@@ -6,6 +6,7 @@ import type { TrainingInput } from './contracts.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { eventScope } from '../common/domain/event-access.js';
 const eventInclude = {
+  attendanceMode: { select: { name: true } },
   plan: { include: { category: true } },
   occurrences: {
     include: {
@@ -87,9 +88,81 @@ export class ProgramsService {
       return after;
     });
   }
+  async attendanceTypes(q: {
+    limit: number;
+    cursor?: string;
+    search?: string;
+    active?: boolean;
+  }) {
+    const rows = await this.db.client.attendanceType.findMany({
+      where: {
+        ...(q.search
+          ? { name: { contains: q.search, mode: 'insensitive' } }
+          : {}),
+        ...(q.active === undefined ? {} : { active: q.active }),
+      },
+      orderBy: { id: 'asc' },
+      take: q.limit + 1,
+      ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
+    });
+    return {
+      items: rows.slice(0, q.limit),
+      nextCursor: rows.length > q.limit ? rows[q.limit - 1]!.id : null,
+    };
+  }
+  async attendanceType(
+    actor: Actor,
+    input: { name: string; description: string; locationKind: string },
+    id?: string,
+    version?: number,
+    active?: boolean,
+  ) {
+    return this.db.client.$transaction(async (tx) => {
+      const admin = await assertWrite(tx, actor);
+      if (id)
+        await tx.$queryRaw`SELECT id FROM attendance_types WHERE id=${id} FOR UPDATE`;
+      const before = id
+        ? await tx.attendanceType.findUnique({ where: { id } })
+        : null;
+      if (id && !before) throw new NotFoundException();
+      if (before && before.version !== version)
+        conflict(
+          'VERSION_CONFLICT',
+          'AttendanceType changed. Refresh before editing.',
+        );
+      const after = id
+        ? await tx.attendanceType.update({
+            where: { id },
+            data: {
+              ...input,
+              ...(active === undefined ? {} : { active }),
+              version: { increment: 1 },
+              updatedAt: new Date(),
+            },
+          })
+        : await tx.attendanceType.create({ data: input });
+      await audit(
+        tx,
+        admin,
+        'AttendanceType',
+        after.id,
+        id ? 'attendanceType.updated' : 'attendanceType.created',
+        'AttendanceType management',
+        before ? json(before) : undefined,
+        json(after),
+      );
+      return after;
+    });
+  }
   async events(
     actor: Actor,
-    q: { limit: number; cursor?: string; search?: string; planId?: string },
+    q: {
+      limit: number;
+      cursor?: string;
+      search?: string;
+      planId?: string;
+      eventType?: string;
+    },
   ) {
     const rows = await this.db.client.trainingEvent.findMany({
       where: {
@@ -97,6 +170,7 @@ export class ProgramsService {
           ? {}
           : { occurrences: { some: eventScope(actor) } }),
         ...(q.planId ? { planId: q.planId } : {}),
+        ...(q.eventType ? { eventType: q.eventType } : {}),
         ...(q.search
           ? { name: { contains: q.search, mode: 'insensitive' } }
           : {}),
@@ -148,13 +222,13 @@ export class ProgramsService {
           program.trashedAt ||
           program.status !== 'Active' ||
           !program.category?.active ||
-          program.categoryId !== input.categoryId ||
+          (input.categoryId && program.categoryId !== input.categoryId) ||
           !program.attendanceType ||
           !program.eligibleCount
         )
           conflict(
             'PROGRAM_UNAVAILABLE',
-            'Choose an active program matching the category, with Attendance Type and eligible count configured.',
+            'Choose an active program with an active Program Type, Attendance Type and eligible count configured.',
           );
         if (
           input.dates.length !== program.eligibleCount ||
@@ -164,7 +238,26 @@ export class ProgramsService {
             'INVALID_DATES',
             'Provide the required number of distinct dates from today onward.',
           );
-        const offline = program.attendanceType === 'Offline';
+        const rates = program.attendanceRates as {
+          typeId: string;
+          price: string;
+        }[];
+        if (!input.eventType && rates.length > 1)
+          conflict('ATTENDANCE_TYPE_REQUIRED', 'Choose an attendance type.');
+        const eventType = input.eventType ?? program.attendanceType!;
+        const rate = rates.find((option) => option.typeId === eventType);
+        const type = await tx.attendanceType.findUnique({
+          where: { id: eventType },
+        });
+        if (
+          !type?.active ||
+          (rates.length ? !rate : eventType !== program.attendanceType)
+        )
+          conflict(
+            'ATTENDANCE_TYPE_UNAVAILABLE',
+            'Choose an active attendance type for this program.',
+          );
+        const offline = type.locationKind === 'venue';
         if (
           offline
             ? !input.venue || !!input.meetingLink
@@ -187,8 +280,8 @@ export class ProgramsService {
           data: {
             name: input.name,
             planId: input.planId,
-            eventType: program.attendanceType!,
-            price: input.price ?? program.price,
+            eventType,
+            price: input.price ?? rate?.price ?? program.price,
             eventTime: input.eventTime,
             venue: offline ? input.venue : null,
             meetingLink: offline ? null : input.meetingLink,

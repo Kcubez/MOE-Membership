@@ -94,7 +94,7 @@ export function Plans({
             {t(
               trash
                 ? 'Restore or permanently delete programs moved to Trash.'
-                : 'Manage program categories, eligibility and pricing.',
+                : 'Manage program types, eligibility and pricing.',
             )}
           </p>
         </div>
@@ -198,10 +198,7 @@ export function Plans({
                     </span>
                   </div>
                   <h2>{plan.name}</h2>
-                  <p>
-                    {plan.category?.name || 'Category not configured'} ·{' '}
-                    {plan.programType}
-                  </p>
+                  <p>{plan.category?.name || plan.programType}</p>
                   <p>
                     {plan.eligibleCount === null
                       ? 'Configure eligible count before use'
@@ -406,14 +403,18 @@ function PlanDialog({
           name: String(form.get('name') || '').trim(),
           description: String(form.get('description') || '').trim(),
           benefits: plan?.benefits || '',
-          attendanceType: String(form.get('attendanceType') || ''),
+          attendanceRates: form.getAll('attendanceTypeId').map((id) => ({
+            typeId: String(id),
+            price: String(form.get('attendancePrice-' + id) || ''),
+          })),
           categoryId: String(form.get('categoryId') || ''),
-          programType: String(form.get('programType') || ''),
           eligibleCount: Number(form.get('eligibleCount')),
           price: String(form.get('price') || ''),
           status: String(form.get('status') || ''),
           reason,
         };
+        if (!body.attendanceRates.length)
+          throw new Error('Choose at least one attendance type.');
         if (action.kind === 'edit')
           await catalogApi.editPlan(action.plan.id, {
             ...body,
@@ -451,7 +452,7 @@ function PlanDialog({
           <>
             <Field
               label="Program name"
-              hint="3–100 characters · unique within the same category."
+              hint="3–100 characters · unique within the same program type."
             >
               <input
                 placeholder={t('e.g. Beginner Yoga')}

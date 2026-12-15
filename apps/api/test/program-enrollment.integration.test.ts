@@ -101,7 +101,6 @@ test(
         description: 'Training',
         benefits: '',
         categoryId: category.id,
-        programType: 'Training and Event',
         attendanceType: 'Offline',
         eligibleCount: 3,
         price: '100.50',
@@ -130,7 +129,6 @@ test(
         name: 'Training A',
         planId: program.id,
         planVersion: program.version,
-        categoryId: category.id,
         eventTime: '09:00',
         price: '200.75',
         venue: 'MOE',
@@ -156,7 +154,7 @@ test(
         ...eventBody,
         venue: undefined,
         eventType: 'Zoom',
-      }).expect(400);
+      }).expect(409);
       await write('/admin/training-events', eventBody, other.token).expect(409);
       const event = (
         await write('/admin/training-events', eventBody).expect(200)
@@ -812,6 +810,45 @@ test(
         ...programBody,
         name: 'Inactive category',
       }).expect(409);
+      const customType = (
+        await write('/admin/attendance-types', {
+          name: 'Webinar ' + randomUUID(),
+          description: '',
+          locationKind: 'link',
+        }).expect(200)
+      ).body;
+      const multiProgram = (
+        await write('/admin/programs', {
+          ...programBody,
+          name: 'Multi-mode Program',
+          categoryId: anotherCategory.id,
+          attendanceType: undefined,
+          attendanceRates: [
+            { typeId: 'Offline', price: '150' },
+            { typeId: customType.id, price: '250' },
+          ],
+        }).expect(200)
+      ).body;
+
+      const multiEvent = {
+        ...eventBody,
+        name: 'Custom mode event',
+        planId: multiProgram.id,
+        planVersion: multiProgram.version,
+        price: undefined,
+        venue: undefined,
+        meetingLink: 'https://example.com/meeting',
+        dates: eventBody.dates.map(({ date }) => ({ date })),
+      };
+      await write('/admin/training-events', multiEvent).expect(409);
+      const customEvent = (
+        await write('/admin/training-events', {
+          ...multiEvent,
+          eventType: customType.id,
+        }).expect(200)
+      ).body;
+      assert.equal(customEvent.price, '250');
+      assert.equal(customEvent.attendanceMode.name, customType.name);
     } finally {
       await app.close();
       await pool.end();

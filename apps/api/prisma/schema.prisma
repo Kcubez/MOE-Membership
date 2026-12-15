@@ -130,6 +130,20 @@ model Category {
   @@map("categories")
 }
 
+model AttendanceType {
+  id String @id @default(uuid())
+  name String
+  description String @default("")
+  active Boolean @default(true)
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+  locationKind String @default("link")
+  events TrainingEvent[]
+  primaryFor Plan[]
+  @@map("attendance_types")
+}
+
 model TrainingEvent {
   price Decimal @default(0) @db.Decimal(14,2)
   eventTime String?
@@ -138,6 +152,7 @@ model TrainingEvent {
   name String
   planId String
   eventType String
+  attendanceMode AttendanceType @relation(fields: [eventType], references: [id], onDelete: Restrict, onUpdate: NoAction)
   venue String?
   meetingLink String?
   capacity Int?
@@ -163,6 +178,8 @@ model EnrollmentOccurrence {
 
 model Plan {
   attendanceType String?
+  primaryAttendanceMode AttendanceType? @relation(fields: [attendanceType], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  attendanceRates Json @default("[]")
   categoryId String?
   category Category? @relation(fields:[categoryId],references:[id],onDelete:Restrict,onUpdate:NoAction)
   programType String @default("Training and Event")

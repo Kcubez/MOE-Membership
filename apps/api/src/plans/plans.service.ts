@@ -1,3 +1,4 @@
+import type { Prisma } from '../generated/prisma/client.js';
 import { Injectable, Inject, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertWrite, audit, type Actor } from '../common/domain/access.js';
@@ -9,6 +10,7 @@ export type PlanInput = {
   reason: string;
   categoryId?: string;
   attendanceType?: string;
+  attendanceRates?: { typeId: string; price: string }[];
   programType?: string;
   eligibleCount?: number;
   price?: string;
@@ -71,6 +73,27 @@ export class PlansService {
     if (!plan) throw new NotFoundException();
     return plan;
   }
+  private async attendanceData(tx: Prisma.TransactionClient, input: PlanInput) {
+    const ids =
+      input.attendanceRates?.map((rate) => rate.typeId) ??
+      (input.attendanceType ? [input.attendanceType] : []);
+    if (
+      ids.length &&
+      (await tx.attendanceType.count({
+        where: { id: { in: ids }, active: true },
+      })) !== ids.length
+    )
+      conflict(
+        'ATTENDANCE_TYPE_UNAVAILABLE',
+        'Choose active attendance types.',
+      );
+    return input.attendanceRates
+      ? { attendanceType: ids[0], attendanceRates: input.attendanceRates }
+      : input.attendanceType
+        ? { attendanceRates: [] }
+        : {};
+  }
+
   async create(actor: Actor, input: PlanInput) {
     return this.db.client.$transaction(async (tx) => {
       const admin = await assertWrite(tx, actor);
@@ -96,6 +119,7 @@ export class PlansService {
       const plan = await tx.plan.create({
         data: {
           ...data,
+          ...(await this.attendanceData(tx, input)),
           description: data.description ?? '',
           benefits: data.benefits ?? '',
         },
@@ -153,7 +177,12 @@ export class PlansService {
       void _version;
       const after = await tx.plan.update({
         where: { id },
-        data: { ...data, version: { increment: 1 }, updatedAt: new Date() },
+        data: {
+          ...data,
+          ...(await this.attendanceData(tx, input)),
+          version: { increment: 1 },
+          updatedAt: new Date(),
+        },
       });
       await audit(
         tx,

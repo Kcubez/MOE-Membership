@@ -5,6 +5,7 @@ import { AuthModule } from '../auth/auth.module.js';
 import { ProgramsService } from './programs.service.js';
 import {
   CategoriesController,
+  AttendanceTypesController,
   TrainingEventsController,
 } from './programs.controller.js';
 @Module({
@@ -12,6 +13,7 @@ import {
   providers: [ProgramsService],
   controllers: [
     CategoriesController,
+    AttendanceTypesController,
     TrainingEventsController,
     PaymentProofsController,
   ],

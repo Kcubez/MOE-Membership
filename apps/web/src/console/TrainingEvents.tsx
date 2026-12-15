@@ -134,7 +134,7 @@ export function TrainingEvents({
                   <span className="c-role">{e.status}</span>
                   <h2>{e.name}</h2>
                   <p>
-                    {e.plan.name} · {e.eventType}
+                    {e.plan.name} · {e.attendanceMode?.name || e.eventType}
                   </p>
                   <p>{e.venue || e.meetingLink}</p>
                   <p>

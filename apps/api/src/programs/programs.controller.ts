@@ -64,6 +64,52 @@ export class CategoriesController {
     return this.service.category(req.actor, v, id, v.version, v.active);
   }
 }
+const attendanceTypeInput = categoryInput.extend({
+  locationKind: z.enum(['venue', 'link']),
+});
+@Controller('admin/attendance-types')
+@UseGuards(SessionGuard, AdminGuard)
+@UseFilters(DomainExceptionFilter)
+export class AttendanceTypesController {
+  constructor(
+    @Inject(ProgramsService) private readonly service: ProgramsService,
+  ) {}
+  @Get() @Header('Cache-Control', 'no-store') list(@Query() q: unknown) {
+    return this.service.attendanceTypes(
+      parse(
+        pageQuery
+          .extend({
+            active: z
+              .enum(['true', 'false'])
+              .optional()
+              .transform((v) => (v === undefined ? undefined : v === 'true')),
+          })
+          .strict(),
+        q,
+      ),
+    );
+  }
+  @Post() @UseGuards(SuperAdminGuard) @HttpCode(200) create(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: unknown,
+  ) {
+    return this.service.attendanceType(
+      req.actor,
+      parse(attendanceTypeInput, body),
+    );
+  }
+  @Patch(':id') @UseGuards(SuperAdminGuard) update(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    const v = parse(
+      attendanceTypeInput.extend({ version, active: z.boolean() }).strict(),
+      body,
+    );
+    return this.service.attendanceType(req.actor, v, id, v.version, v.active);
+  }
+}
 @Controller('admin/training-events')
 @UseGuards(SessionGuard, AdminGuard)
 @UseFilters(DomainExceptionFilter)
@@ -78,7 +124,12 @@ export class TrainingEventsController {
     return this.service.events(
       req.actor,
       parse(
-        pageQuery.extend({ planId: z.string().min(1).optional() }).strict(),
+        pageQuery
+          .extend({
+            planId: z.string().min(1).optional(),
+            eventType: z.string().min(1).max(128).optional(),
+          })
+          .strict(),
         q,
       ),
     );

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { dateOnly, reason, version } from '../common/domain/rules.js';
-export const attendanceType = z.enum(['Online', 'Offline', 'Zoom']);
+export const attendanceType = z.string().min(1).max(128);
 export const clockTime = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
 export const amount = z
   .union([
@@ -8,6 +8,20 @@ export const amount = z
     z.number().min(0).max(999999999999.99).multipleOf(0.01),
   ])
   .transform(String);
+export const attendanceRates = z
+  .array(
+    z
+      .object({
+        typeId: attendanceType,
+        price: amount,
+      })
+      .strict(),
+  )
+  .min(1)
+  .max(100)
+  .refine(
+    (rates) => new Set(rates.map((rate) => rate.typeId)).size === rates.length,
+  );
 export const programFields = {
   categoryId: z.string().min(1).max(128),
   programType: z.enum(['Training and Event', 'Membership', 'Advisor']),
@@ -25,9 +39,10 @@ export const categoryInput = z
 export const trainingInput = z
   .object({
     name: z.string().trim().min(3).max(100),
-    categoryId: z.string().min(1).max(128),
+    categoryId: programFields.categoryId.optional(),
     planId: z.string().min(1).max(128),
     planVersion: version,
+    eventType: attendanceType.optional(),
     price: amount.optional(),
     eventTime: clockTime,
     venue: z.string().trim().max(300).optional(),

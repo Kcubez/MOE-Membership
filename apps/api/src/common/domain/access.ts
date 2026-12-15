@@ -44,6 +44,7 @@ export async function audit(
     | 'MemberQr'
     | 'Attendance'
     | 'Category'
+    | 'AttendanceType'
     | 'TrainingEvent',
   entityId: string,
   action: string,

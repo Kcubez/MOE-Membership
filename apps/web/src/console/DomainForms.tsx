@@ -7,6 +7,12 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
+import {
+  CopyIcon,
+  GlobeIcon,
+  SewingPinIcon,
+  VideoIcon,
+} from '@radix-ui/react-icons';
 import { Select } from './Select';
 import { Alert, Dialog, BusyLabel } from './Shared';
 import { call, messageOf, type Account } from './client';
@@ -125,27 +131,17 @@ function useLookup<T extends { id: string }>(path: string, search: string) {
 export function ProgramPicker({
   value,
   onChange,
-  categoryId,
 }: {
   value?: Plan;
   onChange: (plan: Plan | undefined) => void;
-  categoryId?: string;
 }) {
   const [search, setSearch] = useState('');
   const q = useLookup<Plan>(
-    '/admin/programs?archived=false&status=Active&configured=true' +
-      (categoryId ? '&categoryId=' + encodeURIComponent(categoryId) : ''),
+    '/admin/programs?archived=false&status=Active&configured=true',
     search,
   );
   return (
-    <Field
-      label="Program"
-      hint={
-        categoryId
-          ? 'Filtered by the chosen category.'
-          : 'Active programs only.'
-      }
-    >
+    <Field label="Program" hint="Active programs only.">
       <Select
         aria-label="Program"
         required
@@ -154,12 +150,19 @@ export function ProgramPicker({
         onSearchChange={setSearch}
         loading={q.busy}
         onLoadMore={q.more}
-        onValueChange={(id) => onChange(q.items.find((p) => p.id === id))}
+        onValueChange={(id) =>
+          onChange(id === value?.id ? value : q.items.find((p) => p.id === id))
+        }
       >
         <option value="">Select a program</option>
+        {value && !q.items.some((p) => p.id === value.id) && (
+          <option value={value.id}>
+            {value.name} · {value.category?.name || value.programType}
+          </option>
+        )}
         {q.items.map((p) => (
           <option key={p.id} value={p.id}>
-            {p.name}
+            {p.name} · {p.category?.name || p.programType}
           </option>
         ))}
       </Select>
@@ -167,55 +170,138 @@ export function ProgramPicker({
     </Field>
   );
 }
-export function CategoryPicker({
-  value,
-  onChange,
-}: {
-  value?: Category;
-  onChange: (c: Category | undefined) => void;
-}) {
-  const [search, setSearch] = useState('');
-  const q = useLookup<Category>('/admin/categories?active=true', search);
-  return (
-    <Field label="Category" hint={value?.description}>
-      <Select
-        aria-label="Category"
-        required
-        value={value?.id || ''}
-        searchValue={search}
-        onSearchChange={setSearch}
-        loading={q.busy}
-        onLoadMore={q.more}
-        onValueChange={(id) => onChange(q.items.find((c) => c.id === id))}
-      >
-        <option value="">Select a category</option>
-        {q.items.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </Select>
-      {q.error && <Alert>{q.error}</Alert>}
-    </Field>
-  );
+function useAttendanceTypes() {
+  const [state, setState] = useState<{
+    items: Category[];
+    busy: boolean;
+    error: string;
+  }>({
+    items: [],
+    busy: true,
+    error: '',
+  });
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      let cursor: string | null = null;
+      const items: Category[] = [];
+      try {
+        do {
+          const query: URLSearchParams = new URLSearchParams({ limit: '100' });
+          if (cursor) query.set('cursor', cursor);
+          const page: Page<Category> = await call(
+            '/admin/attendance-types?' + query,
+            {
+              signal: controller.signal,
+            },
+          );
+          items.push(...page.items);
+          cursor = page.nextCursor;
+        } while (cursor);
+        if (!controller.signal.aborted)
+          setState({ items, busy: false, error: '' });
+      } catch (error) {
+        if (!controller.signal.aborted)
+          setState({ items: [], busy: false, error: messageOf(error) });
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, []);
+  return state;
+}
+function ratesFor(plan?: Plan): Plan['attendanceRates'] {
+  if (plan?.attendanceRates?.length) return plan.attendanceRates;
+  return plan?.attendanceType
+    ? [{ typeId: plan.attendanceType, price: plan.price }]
+    : [];
 }
 export function ProgramFields({ plan }: { plan?: Plan }) {
+  const t = useText();
+  const types = useAttendanceTypes();
+  const [selected, setSelected] = useState(() => ratesFor(plan));
+  const [rememberedPrices, setRememberedPrices] = useState<
+    Record<string, string>
+  >(() =>
+    Object.fromEntries(ratesFor(plan).map((rate) => [rate.typeId, rate.price])),
+  );
+  const [masterPrice, setMasterPrice] = useState(plan?.price ?? '');
   const [search, setSearch] = useState(''),
     [category, setCategory] = useState<Category | undefined>(
       plan?.category || undefined,
     );
   const q = useLookup<Category>('/admin/categories?active=true', search);
+  const visibleTypes = types.items.filter(
+    (type) => type.active || selected.some((rate) => rate.typeId === type.id),
+  );
+  const canApplyMaster =
+    masterPrice.trim() !== '' &&
+    selected.length > 0 &&
+    selected.some((rate) => rate.price !== masterPrice);
+
+  function toggleType(typeId: string, checked: boolean) {
+    if (checked) {
+      const initialPrice =
+        rememberedPrices[typeId] !== undefined
+          ? rememberedPrices[typeId]
+          : masterPrice;
+      setSelected((current) =>
+        current.some((option) => option.typeId === typeId)
+          ? current
+          : [...current, { typeId, price: initialPrice }],
+      );
+    } else {
+      setSelected((current) => {
+        const existing = current.find((option) => option.typeId === typeId);
+        if (existing) {
+          setRememberedPrices((prev) => ({
+            ...prev,
+            [typeId]: existing.price,
+          }));
+        }
+        return current.filter((option) => option.typeId !== typeId);
+      });
+    }
+  }
+
+  function updateRatePrice(typeId: string, price: string) {
+    setRememberedPrices((prev) => ({ ...prev, [typeId]: price }));
+    setSelected((current) =>
+      current.map((option) =>
+        option.typeId === typeId ? { ...option, price } : option,
+      ),
+    );
+  }
+
+  function applyMasterPrice() {
+    if (masterPrice.trim() === '') return;
+    setRememberedPrices((prev) => {
+      const next = { ...prev };
+      for (const option of selected) next[option.typeId] = masterPrice;
+      return next;
+    });
+    setSelected((current) =>
+      current.map((option) => ({ ...option, price: masterPrice })),
+    );
+  }
+
+  function renderModeIcon(type: Category) {
+    if (type.locationKind === 'venue')
+      return <SewingPinIcon aria-hidden="true" />;
+    if (type.name.toLowerCase().includes('zoom')) {
+      return <VideoIcon aria-hidden="true" />;
+    }
+    return <GlobeIcon aria-hidden="true" />;
+  }
+
   return (
     <div className="fl-grid">
       <Field
-        label="Category"
-        hint={
-          category?.description ||
-          'Options come from the Category module; no free text.'
-        }
+        label="Program Type"
+        hint={category?.description || 'Choose an active program type.'}
       >
         <Select
-          aria-label="Category"
+          aria-label="Program Type"
           required
           name="categoryId"
           value={category?.id || ''}
@@ -223,9 +309,16 @@ export function ProgramFields({ plan }: { plan?: Plan }) {
           onSearchChange={setSearch}
           loading={q.busy}
           onLoadMore={q.more}
-          onValueChange={(id) => setCategory(q.items.find((c) => c.id === id))}
+          onValueChange={(id) =>
+            setCategory(
+              id === category?.id ? category : q.items.find((c) => c.id === id),
+            )
+          }
         >
-          <option value="">Select a category</option>
+          <option value="">Select a program type</option>
+          {category && !q.items.some((c) => c.id === category.id) && (
+            <option value={category.id}>{category.name}</option>
+          )}
           {q.items.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -235,38 +328,18 @@ export function ProgramFields({ plan }: { plan?: Plan }) {
         {q.error && <Alert>{q.error}</Alert>}
       </Field>
 
-      <Field label="Program type">
+      <Field label="Status" hint="Inactive programs cannot be enrolled.">
         <Select
-          aria-label="Program type"
-          name="programType"
+          aria-label="Program status"
+          name="status"
           required
-          defaultValue={plan?.programType || 'Training and Event'}
+          defaultValue={plan?.status || 'Active'}
         >
-          {['Training and Event', 'Membership', 'Advisor'].map((v) => (
-            <option key={v} value={v}>
-              {v}
-            </option>
-          ))}
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
         </Select>
       </Field>
-      <Field
-        label="Attendance type"
-        hint="Inherited by every event of this program."
-      >
-        <Select
-          aria-label="Attendance type"
-          name="attendanceType"
-          required
-          defaultValue={plan?.attendanceType || ''}
-        >
-          <option value="">Select attendance type</option>
-          {['Online', 'Offline', 'Zoom'].map((type) => (
-            <option key={type} value={type}>
-              {type}
-            </option>
-          ))}
-        </Select>
-      </Field>
+
       <Field
         label="Eligible count"
         hint="Integer ≥ 1 · number of date slots events may offer. Existing enrollment allowances are retained."
@@ -282,7 +355,8 @@ export function ProgramFields({ plan }: { plan?: Plan }) {
           defaultValue={plan?.eligibleCount ?? ''}
         />
       </Field>
-      <Field label="Price" hint="Minimum 0 · two decimal places.">
+
+      <Field label="Master price" hint="Minimum 0 · two decimal places.">
         <input
           placeholder="0.00"
           name="price"
@@ -291,20 +365,140 @@ export function ProgramFields({ plan }: { plan?: Plan }) {
           min={0}
           max="999999999999.99"
           step="0.01"
-          defaultValue={plan?.price ?? ''}
+          value={masterPrice}
+          onChange={(event) => setMasterPrice(event.target.value)}
         />
       </Field>
-      <Field label="Status">
-        <Select
-          aria-label="Program status"
-          name="status"
-          required
-          defaultValue={plan?.status || 'Active'}
-        >
-          <option value="Active">Active</option>
-          <option value="Inactive">Inactive</option>
-        </Select>
-      </Field>
+
+      <fieldset className="fl-rates-section fl-full">
+        <legend className="fl-sr-only">
+          {t('Attendance types and prices')}
+        </legend>
+        <div className="fl-rates-header">
+          <div className="fl-rates-title-group">
+            <div className="fl-rates-title-row">
+              <span className="fl-label">
+                {t('Attendance types and prices')}
+                <span className="fl-required" aria-hidden="true">
+                  {' '}
+                  *
+                </span>
+              </span>
+              {!types.busy && visibleTypes.length > 0 && (
+                <span
+                  className={`fl-rates-count${selected.length === 0 ? ' is-empty' : ''}`}
+                >
+                  {selected.length} / {visibleTypes.length} {t('enabled')}
+                </span>
+              )}
+            </div>
+            <p className="c-help">
+              {t(
+                'Enable at least one attendance mode and set its price for this program.',
+              )}
+            </p>
+          </div>
+          {canApplyMaster && (
+            <button
+              type="button"
+              className="fl-rates-apply"
+              onClick={applyMasterPrice}
+            >
+              <CopyIcon aria-hidden="true" />
+              {t('Apply master price')}
+            </button>
+          )}
+        </div>
+
+        {types.error && <Alert>{types.error}</Alert>}
+
+        {types.busy ? (
+          <div className="fl-rates-list" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <div className="fl-rate-skeleton" key={i} />
+            ))}
+          </div>
+        ) : visibleTypes.length === 0 ? (
+          <p className="fl-rates-empty">
+            {t('No active attendance types available.')}
+          </p>
+        ) : (
+          <div className="fl-rates-list">
+            {visibleTypes.map((type) => {
+              const rate = selected.find((option) => type.id === option.typeId);
+              const modeHint =
+                type.description ||
+                (type.locationKind === 'venue'
+                  ? t('In-person venue')
+                  : t('Online meeting link'));
+              return (
+                <div
+                  key={type.id}
+                  className={`fl-rate-row${rate ? ' is-selected' : ''}`}
+                >
+                  <label className="fl-rate-toggle">
+                    <span className="fl-switch">
+                      <input
+                        type="checkbox"
+                        name="attendanceTypeId"
+                        value={type.id}
+                        checked={!!rate}
+                        onChange={(event) =>
+                          toggleType(type.id, event.target.checked)
+                        }
+                      />
+                      <span className="fl-switch-track" aria-hidden="true" />
+                    </span>
+                    <span className="fl-rate-icon">{renderModeIcon(type)}</span>
+                    <span className="fl-rate-meta">
+                      <span className="fl-rate-name">
+                        {type.name}
+                        {!type.active && (
+                          <span className="fl-rate-badge">{t('Inactive')}</span>
+                        )}
+                      </span>
+                      <span className="fl-rate-hint">{modeHint}</span>
+                    </span>
+                  </label>
+                  <div className="fl-rate-price-col">
+                    {rate ? (
+                      <div className="fl-rate-input-wrap">
+                        <span className="fl-rate-prefix" aria-hidden="true">
+                          {t('Price')}
+                        </span>
+                        <input
+                          name={'attendancePrice-' + type.id}
+                          aria-label={type.name + ' price'}
+                          type="number"
+                          min="0"
+                          max="999999999999.99"
+                          step="0.01"
+                          placeholder="0.00"
+                          required
+                          value={rate.price}
+                          onChange={(event) =>
+                            updateRatePrice(type.id, event.target.value)
+                          }
+                        />
+                      </div>
+                    ) : (
+                      <span className="fl-rate-disabled-tag">
+                        {t('Not offered')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {!types.busy && visibleTypes.length > 0 && selected.length === 0 && (
+          <p className="fl-rates-warning">
+            {t('Select at least one attendance type to save this program.')}
+          </p>
+        )}
+      </fieldset>
     </div>
   );
 }
@@ -322,8 +516,7 @@ export function TrainingDialog({
   onAuthError,
 }: CatalogProps & { onClose: () => void; onDone: (message: string) => void }) {
   const t = useText();
-  const [category, setCategory] = useState<Category>(),
-    [plan, setPlan] = useState<Plan>(),
+  const [plan, setPlan] = useState<Plan>(),
     [staff, setStaff] = useState<string[]>([]),
     [dates, setDates] = useState<DateEntry[]>([]),
     [location, setLocation] = useState(''),
@@ -331,7 +524,13 @@ export function TrainingDialog({
     [price, setPrice] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const offline = plan?.attendanceType === 'Offline';
+  const types = useAttendanceTypes();
+  const availableRates = ratesFor(plan).filter((rate) =>
+    types.items.some((type) => type.id === rate.typeId && type.active),
+  );
+  const [eventType, setEventType] = useState('');
+  const chosenType = types.items.find((type) => type.id === eventType);
+  const offline = chosenType?.locationKind === 'venue';
   const canReset = () =>
     !(
       dates.some((d) => d.date || d.address || d.time) ||
@@ -340,7 +539,7 @@ export function TrainingDialog({
       time
     ) ||
     window.confirm(
-      'Changing the program/category will clear dates, address/time overrides and assigned admins. Continue?',
+      'Changing the program will clear dates, address/time overrides and assigned admins. Continue?',
     );
   function reset(p?: Plan) {
     setPlan(p);
@@ -350,12 +549,16 @@ export function TrainingDialog({
     setStaff([]);
     setLocation('');
     setTime('');
-    setPrice(p?.price || '');
+    const options = ratesFor(p).filter((rate) =>
+      types.items.some((type) => type.id === rate.typeId && type.active),
+    );
+    setEventType(options.length === 1 ? options[0]!.typeId : '');
+    setPrice(options.length === 1 ? options[0]!.price : p?.price || '');
     setError('');
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!plan || !category) return;
+    if (!plan) return;
     setBusy(true);
     setError('');
     const f = new FormData(e.currentTarget);
@@ -368,9 +571,9 @@ export function TrainingDialog({
         throw new Error('Choose distinct dates.');
       await createTrainingEvent({
         name: String(f.get('name')).trim(),
-        categoryId: category.id,
         planId: plan.id,
         planVersion: plan.version,
+        eventType,
         price,
         eventTime: time,
         ...(offline
@@ -406,34 +609,43 @@ export function TrainingDialog({
             placeholder={t('e.g. Yoga Foundations — Batch A')}
           />
         </Field>
-        <CategoryPicker
-          value={category}
-          onChange={(c) => {
-            if (c?.id === category?.id) return;
-            if (canReset()) {
-              setCategory(c);
-              reset();
-            }
+        <ProgramPicker
+          value={plan}
+          onChange={(p) => {
+            if (p?.id === plan?.id) return;
+            if (canReset()) reset(p);
           }}
         />
-        {category ? (
-          <ProgramPicker
-            categoryId={category.id}
-            value={plan}
-            onChange={(p) => {
-              if (p?.id === plan?.id) return;
-              if (canReset()) reset(p);
-            }}
-          />
-        ) : (
-          <p className="c-help">
-            Select a category first to choose its active programs.
-          </p>
-        )}
         {plan && (
           <>
-            <Field label="Attendance type" hint="Inherited from the program.">
-              <input readOnly value={plan.attendanceType || '—'} />
+            <Field label="Program Type">
+              <input readOnly value={plan.category?.name || plan.programType} />
+            </Field>
+            <Field label="Attendance type">
+              <Select
+                required
+                aria-label="Attendance type"
+                value={eventType}
+                onValueChange={(id) => {
+                  setEventType(id);
+                  setLocation('');
+                  setDates(
+                    dates.map((date) => ({ ...date, address: undefined })),
+                  );
+                  setPrice(
+                    availableRates.find((rate) => rate.typeId === id)?.price ||
+                      '',
+                  );
+                }}
+              >
+                <option value="">Select attendance type</option>
+                {availableRates.map((rate) => (
+                  <option key={rate.typeId} value={rate.typeId}>
+                    {types.items.find((type) => type.id === rate.typeId)?.name}
+                  </option>
+                ))}
+              </Select>
+              {types.error && <Alert>{types.error}</Alert>}
             </Field>
           </>
         )}
@@ -593,7 +805,7 @@ export function TrainingDialog({
           busy={busy}
           onClose={onClose}
           label="Create training event"
-          disabled={!plan || !category}
+          disabled={!plan || !eventType}
         />
       </form>
     </Dialog>
@@ -642,6 +854,9 @@ export function EnrollmentDialog({
   onDone: (message: string) => void;
 }) {
   const t = useText();
+  const types = useAttendanceTypes();
+  const [attendanceType, setAttendanceType] = useState('');
+
   const [memberId, setMemberId] = useState(item?.userId || ''),
     [memberSearch, setMemberSearch] = useState(''),
     [plan, setPlan] = useState<Plan | undefined>(item?.plan),
@@ -681,7 +896,10 @@ export function EnrollmentDialog({
   );
   const events = useLookup<TrainingEvent>(
     '/admin/training-events?planId=' +
-      encodeURIComponent(plan?.id || '__none__'),
+      encodeURIComponent(plan?.id || '__none__') +
+      (attendanceType
+        ? '&eventType=' + encodeURIComponent(attendanceType)
+        : ''),
     eventSearch,
   );
   function resetEvent() {
@@ -802,12 +1020,47 @@ export function EnrollmentDialog({
               value={plan}
               onChange={(p) => {
                 setPlan(p);
+                const options = ratesFor(p).filter((rate) =>
+                  types.items.some(
+                    (type) => type.id === rate.typeId && type.active,
+                  ),
+                );
+                setAttendanceType(
+                  options.length === 1 ? options[0]!.typeId : '',
+                );
                 resetEvent();
               }}
             />
           </>
         )}
 
+        {!item && plan && (
+          <Field label="Attendance type">
+            <Select
+              required
+              aria-label="Attendance type"
+              value={attendanceType}
+              onValueChange={(id) => {
+                setAttendanceType(id);
+                resetEvent();
+              }}
+            >
+              <option value="">Select attendance type</option>
+              {ratesFor(plan)
+                .filter((rate) =>
+                  types.items.some(
+                    (type) => type.id === rate.typeId && type.active,
+                  ),
+                )
+                .map((rate) => (
+                  <option key={rate.typeId} value={rate.typeId}>
+                    {types.items.find((type) => type.id === rate.typeId)?.name}
+                  </option>
+                ))}
+            </Select>
+            {types.error && <Alert>{types.error}</Alert>}
+          </Field>
+        )}
         <Field
           label="Event"
           hint="Only events belonging to the selected program are listed."
@@ -815,7 +1068,7 @@ export function EnrollmentDialog({
           <Select
             aria-label="Event"
             required
-            disabled={!plan}
+            disabled={!plan || (!item && !attendanceType)}
             value={event?.id || ''}
             searchValue={eventSearch}
             onSearchChange={setEventSearch}

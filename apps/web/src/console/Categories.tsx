@@ -16,8 +16,15 @@ import {
   type Category,
 } from './program-api';
 import type { Page } from './catalog';
-export function Categories({ onAuthError, onNotice }: CatalogProps) {
+export function Categories({
+  onAuthError,
+  onNotice,
+  attendance = false,
+}: CatalogProps & { attendance?: boolean }) {
   const t = useText();
+  const resource = attendance ? 'attendance-types' : 'categories';
+  const label = attendance ? 'Attendance Type' : 'Program Type';
+  const heading = attendance ? 'Attendance Types' : 'Program Types';
   const [search, setSearch] = useState(''),
     [applied, setApplied] = useState(''),
     [data, setData] = useState<Page<Category>>(),
@@ -48,6 +55,7 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
         ...(cursor[page] ? { cursor: cursor[page]! } : {}),
       }).toString(),
       c.signal,
+      resource,
     )
       .then((d) => {
         if (!c.signal.aborted) setData(d);
@@ -62,7 +70,7 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
         if (!c.signal.aborted) setLoading(false);
       });
     return () => c.abort();
-  }, [applied, cursor, page, revision, onAuthError]);
+  }, [applied, cursor, page, revision, onAuthError, resource]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -72,17 +80,22 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
       const body = {
         name: String(f.get('name')).trim(),
         description: String(f.get('description') || '').trim(),
+        ...(attendance ? { locationKind: String(f.get('locationKind')) } : {}),
       };
       if (action)
-        await updateCategory(action.id, {
-          ...body,
-          version: action.version,
-          active: f.get('active') === 'on',
-        });
-      else await createCategory(body);
+        await updateCategory(
+          action.id,
+          {
+            ...body,
+            version: action.version,
+            active: f.get('active') === 'on',
+          },
+          resource,
+        );
+      else await createCategory(body, resource);
       setAction(undefined);
       setRevision((n) => n + 1);
-      onNotice(action ? 'Category updated.' : 'Category created.');
+      onNotice(action ? label + ' updated.' : label + ' created.');
     } catch (e) {
       setFormError(messageOf(e));
       onAuthError(e);
@@ -95,8 +108,12 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
       <div className="c-page-heading">
         <div>
           <p className="c-eyebrow">MOE MEMBERSHIP SYSTEM</p>
-          <h1>{t('Categories')}</h1>
-          <p>Organize programs into categories.</p>
+          <h1>{t(heading)}</h1>
+          <p>
+            {attendance
+              ? 'Manage attendance options and their location requirements.'
+              : 'Manage the types available when creating a program.'}
+          </p>
         </div>
         <button
           className="c-button primary"
@@ -105,7 +122,7 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
             setAction(null);
           }}
         >
-          Create category
+          {t('Create ' + label)}
         </button>
       </div>
       <section className="c-panel">
@@ -122,8 +139,8 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
             <MagnifyingGlassIcon />
             <input
               type="search"
-              aria-label={t('Search categories')}
-              placeholder={t('Search categories')}
+              aria-label={t('Search ' + heading)}
+              placeholder={t('Search ' + heading)}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -162,12 +179,14 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
                     }}
                   >
                     <Pencil1Icon />
-                    {t('Edit category')}
+                    {t('Edit ' + label)}
                   </button>
                 </article>
               ))}
               {!data?.items.length && (
-                <p className="c-content-pad">No categories found.</p>
+                <p className="c-content-pad">
+                  {t('No ' + heading + ' found.')}
+                </p>
               )}
             </div>
             <Pager
@@ -185,13 +204,24 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
       </section>
       {action !== undefined && (
         <Dialog
-          title={t(action ? 'Edit category' : 'Create category')}
+          title={t((action ? 'Edit ' : 'Create ') + label)}
           busy={busy}
           onClose={() => setAction(undefined)}
         >
           <form className="c-form fl-form" onSubmit={submit}>
+            {attendance && (
+              <Field label="Location required">
+                <select
+                  name="locationKind"
+                  defaultValue={action?.locationKind || 'link'}
+                >
+                  <option value="link">Meeting link</option>
+                  <option value="venue">Venue address</option>
+                </select>
+              </Field>
+            )}
             <Field
-              label="Category name"
+              label={label + ' name'}
               hint="2–60 characters · must be unique."
             >
               <input
@@ -209,7 +239,7 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
               hint="Max 300 characters · shown in program and event dropdowns."
             >
               <textarea
-                placeholder={t('What belongs in this category?')}
+                placeholder={t('Describe this program type.')}
                 name="description"
                 maxLength={300}
                 rows={3}
@@ -230,7 +260,7 @@ export function Categories({ onAuthError, onNotice }: CatalogProps) {
             <FormActions
               busy={busy}
               onClose={() => setAction(undefined)}
-              label="Save category"
+              label={'Save ' + label}
             />
           </form>
         </Dialog>

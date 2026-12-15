@@ -1,7 +1,8 @@
 import type { Category } from './program-api';
 import { call } from './client';
 export type Plan = {
-  attendanceType: 'Online' | 'Offline' | 'Zoom' | null;
+  attendanceType: string | null;
+  attendanceRates: { typeId: string; price: string }[];
   categoryId: string | null;
   category: Category | null;
   programType: string;
@@ -61,9 +62,8 @@ export type Audit = {
 };
 export type Page<T> = { items: T[]; nextCursor: string | null };
 export type PlanInput = {
-  attendanceType: string;
+  attendanceRates: Plan['attendanceRates'];
   categoryId: string;
-  programType: string;
   eligibleCount: number;
   price: string;
   status: string;

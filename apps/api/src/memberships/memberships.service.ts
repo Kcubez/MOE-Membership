@@ -268,6 +268,7 @@ export class MembershipsService {
                 : { occurrences: { some: eventScope(admin) } }),
             },
             include: {
+              attendanceMode: { select: { active: true } },
               occurrences: {
                 select: { id: true, meetupDate: true },
                 orderBy: { meetupDate: 'asc' },
@@ -278,6 +279,16 @@ export class MembershipsService {
             conflict(
               'INVALID_EVENT',
               'Choose an assigned event of the selected program.',
+            );
+          const rates = plan.attendanceRates as { typeId: string }[];
+          if (
+            !event.attendanceMode.active ||
+            (rates.length &&
+              !rates.some((rate) => rate.typeId === event.eventType))
+          )
+            conflict(
+              'ATTENDANCE_TYPE_UNAVAILABLE',
+              'Choose an event with an active attendance type offered by the program.',
             );
           eventPrice = event.price;
           selected = ids.length
