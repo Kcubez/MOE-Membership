@@ -62,14 +62,14 @@ test(
     try {
       const admin = await sign('Session Test Admin', '09791234565');
       await pool.query(
-        "UPDATE moe_auth_user SET role='super_admin' WHERE id=$1",
+        "UPDATE moe_auth_user SET role='system_admin' WHERE id=$1",
         [admin.body.user.id],
       );
       const staff = await sign('Session Test Staff', '09791234566');
       const other = await sign('Other Test Staff', '09791234567');
       const member = await sign('Session Test Member', '09791234568');
       await pool.query(
-        "UPDATE moe_auth_user SET role='admin' WHERE id=ANY($1::text[])",
+        "UPDATE moe_auth_user SET role='management_admin' WHERE id=ANY($1::text[])",
         [[staff.body.user.id, other.body.user.id]],
       );
       const token = admin.body.token,

@@ -1,4 +1,5 @@
-export type Role = 'super_admin' | 'admin' | 'member';
+export type Role =
+  'system_admin' | 'management_admin' | 'event_admin' | 'member';
 export type Identity = {
   id: string;
   name: string;
@@ -199,7 +200,7 @@ export const consoleApi = {
     phone?: string;
     email?: string;
     temporaryPassword: string;
-    role: 'member' | 'admin';
+    role: 'member' | 'management_admin' | 'event_admin';
   }) =>
     call<{ user: Account; created: boolean }>('/admin/users', {
       method: 'POST',
@@ -213,7 +214,7 @@ export const consoleApi = {
   access: (
     id: string,
     enabled: boolean,
-    role: 'member' | 'admin',
+    role: 'member' | 'management_admin' | 'event_admin',
     reason: string,
   ) =>
     call<{ user: Account }>(`/admin/users/${encodeURIComponent(id)}/access`, {

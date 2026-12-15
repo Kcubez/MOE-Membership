@@ -76,8 +76,9 @@ export function buildAuth(
               state?.enabled &&
               ((portal === 'member' && state.role !== 'member') ||
                 (portal === 'console' &&
-                  state.role !== 'super_admin' &&
-                  state.role !== 'admin'))
+                  state.role !== 'system_admin' &&
+                  state.role !== 'management_admin' &&
+                  state.role !== 'event_admin'))
             ) {
               return false;
             }

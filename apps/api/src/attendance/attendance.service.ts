@@ -7,7 +7,6 @@ import {
   Injectable,
   Inject,
   ForbiddenException,
-  UnauthorizedException,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -45,40 +44,12 @@ export type CheckInResult = {
 @Injectable()
 export class AttendanceService {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
-  private async actor(
-    tx: Prisma.TransactionClient,
-    actor: Actor,
-    target: string,
-  ) {
-    for (const id of [...new Set([actor.id, target])].sort())
-      await tx.$queryRaw`SELECT id FROM moe_auth_user WHERE id=${id} FOR UPDATE`;
-    const user = await tx.authUser.findUnique({ where: { id: actor.id } });
-    const session = await tx.authSession.findUnique({
-      where: { id: actor.sessionId },
-    });
-    if (
-      !user ||
-      !session ||
-      session.userId !== user.id ||
-      session.expiresAt <= new Date() ||
-      session.authVersion !== user.authVersion ||
-      actor.authVersion !== user.authVersion
-    )
-      throw new UnauthorizedException();
-    if (
-      !user.enabled ||
-      user.mustChangePassword ||
-      !['super_admin', 'admin'].includes(user.role)
-    )
-      throw new ForbiddenException();
-    return user;
-  }
   async searchMembers(
     actor: Actor,
     q: { event_id: string; search?: string; limit: number; cursor?: string },
   ) {
     return this.db.client.$transaction(async (tx) => {
-      const live = await assertWrite(tx, actor);
+      const live = await assertWrite(tx, actor, actor.id, true);
       const scope = eventScope(live);
       const visible = await tx.meetupSession.findFirst({
         where: { trainingEventId: q.event_id, ...scope },
@@ -217,7 +188,7 @@ export class AttendanceService {
     id: string,
     input: BackfillInput,
   ): Promise<CheckInResult> {
-    if (!['super_admin', 'admin'].includes(actor.role))
+    if (!['system_admin', 'management_admin'].includes(actor.role))
       throw new ForbiddenException();
     return this.record(
       actor,
@@ -232,7 +203,9 @@ export class AttendanceService {
     input: CheckInInput,
     backfill?: BackfillInput,
   ): Promise<CheckInResult> {
-    if (!['super_admin', 'admin'].includes(actor.role))
+    if (
+      !['system_admin', 'management_admin', 'event_admin'].includes(actor.role)
+    )
       throw new ForbiddenException();
     const manual = 'userId' in input ? input : undefined;
     const qrPayload = 'qrPayload' in input ? input.qrPayload : '';
@@ -287,7 +260,12 @@ export class AttendanceService {
                 );
               reference = found;
             }
-            const scanner = await this.actor(tx, actor, reference.userId);
+            const scanner = await assertWrite(
+              tx,
+              actor,
+              reference.userId,
+              !backfill,
+            );
             if (!backfill && !manual) {
               await tx.$queryRaw`SELECT "userId" FROM member_qr WHERE "userId"=${reference.userId} FOR UPDATE`;
               const qr = await tx.memberQr.findUnique({

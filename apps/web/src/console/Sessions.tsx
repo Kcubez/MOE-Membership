@@ -251,7 +251,7 @@ export function Sessions({
                           ? item.staff
                               .map(
                                 (staff) =>
-                                  `${staff.name}${!staff.enabled || staff.role !== 'admin' ? ` (${t('No current admin access')})` : ''}`,
+                                  `${staff.name}${!staff.enabled || !['management_admin', 'event_admin'].includes(staff.role) ? ` (${t('No current admin access')})` : ''}`,
                               )
                               .join(', ')
                           : t('No admin assigned')}
@@ -358,7 +358,7 @@ export function StaffPicker({
     const timer = setTimeout(() => {
       void consoleApi
         .accounts(
-          { role: 'admin', enabled: true, search, limit: 20 },
+          { role: 'assignable_admin', enabled: true, search, limit: 20 },
           controller.signal,
         )
         .then((data) => {
@@ -384,7 +384,7 @@ export function StaffPicker({
     setLoading(true);
     try {
       const data = await consoleApi.accounts({
-        role: 'admin',
+        role: 'assignable_admin',
         enabled: true,
         search,
         limit: 20,

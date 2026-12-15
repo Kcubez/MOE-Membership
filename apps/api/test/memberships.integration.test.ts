@@ -104,15 +104,16 @@ test(
     try {
       const admin = await sign('Plan Test Admin', '09791234562');
       await pool.query(
-        "UPDATE moe_auth_user SET role='super_admin' WHERE id=$1",
+        "UPDATE moe_auth_user SET role='system_admin' WHERE id=$1",
         [admin.body.user.id],
       );
       const token = admin.body.token;
       const member = await sign('Plan Test Member', '09791234563');
       const staff = await sign('Plan Test Staff', '09791234564');
-      await pool.query("UPDATE moe_auth_user SET role='admin' WHERE id=$1", [
-        staff.body.user.id,
-      ]);
+      await pool.query(
+        "UPDATE moe_auth_user SET role='management_admin' WHERE id=$1",
+        [staff.body.user.id],
+      );
       const input = {
         name: 'Weekly Meetup',
         description: 'Community meetup',
@@ -216,9 +217,10 @@ test(
       assert.equal(first.usedVisits, 0);
       assert.equal(first.remainingVisits, 10);
       // A picker selection can become stale: renewal must re-check the target role under lock.
-      await pool.query("UPDATE moe_auth_user SET role='admin' WHERE id=$1", [
-        member.body.user.id,
-      ]);
+      await pool.query(
+        "UPDATE moe_auth_user SET role='management_admin' WHERE id=$1",
+        [member.body.user.id],
+      );
       try {
         const rejected = await write(
           'post',

@@ -428,6 +428,9 @@ export function Scanner({ onAuthError }: Pick<CatalogProps, 'onAuthError'>) {
                 {t('Or scan a QR image')}
                 <input
                   aria-label={t('QR image')}
+                  aria-describedby={
+                    online && !selected ? 'qr-image-event-help' : undefined
+                  }
                   type="file"
                   accept="image/png,image/jpeg"
                   disabled={
@@ -443,9 +446,27 @@ export function Scanner({ onAuthError }: Pick<CatalogProps, 'onAuthError'>) {
                 />
               </label>
               {decoding && <InlineLoading label="Reading QR…" />}
-              <small>
-                {t('Images are decoded on this device and are not uploaded.')}
-              </small>
+              {!online ? (
+                <small>
+                  {t('You are offline. Reconnect before scanning.')}
+                </small>
+              ) : !selected ? (
+                <small id="qr-image-event-help">
+                  {t(
+                    loading
+                      ? 'Loading events…'
+                      : 'Select an open event for today before choosing a QR image.',
+                  )}
+                </small>
+              ) : camera || starting ? (
+                <small>
+                  {t('Stop the camera before choosing a QR image.')}
+                </small>
+              ) : (
+                <small>
+                  {t('Images are decoded on this device and are not uploaded.')}
+                </small>
+              )}
             </>
           )}
         </section>

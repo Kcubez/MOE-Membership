@@ -93,7 +93,7 @@ export class ProgramsService {
   ) {
     const rows = await this.db.client.trainingEvent.findMany({
       where: {
-        ...(actor.role === 'super_admin'
+        ...(actor.role === 'system_admin'
           ? {}
           : { occurrences: { some: eventScope(actor) } }),
         ...(q.planId ? { planId: q.planId } : {}),
@@ -118,13 +118,20 @@ export class ProgramsService {
         for (const id of [...new Set([actor.id, ...input.staffIds])].sort())
           await tx.$queryRaw`SELECT id FROM moe_auth_user WHERE id=${id} FOR UPDATE`;
         const admin = await assertWrite(tx, actor);
-        if (admin.role === 'admin' && !input.staffIds.includes(admin.id))
+        if (
+          admin.role === 'management_admin' &&
+          !input.staffIds.includes(admin.id)
+        )
           conflict(
             'ASSIGNMENT_REQUIRED',
             'Include yourself in assigned admins.',
           );
         const staff = await tx.authUser.count({
-          where: { id: { in: input.staffIds }, role: 'admin', enabled: true },
+          where: {
+            id: { in: input.staffIds },
+            role: { in: ['management_admin', 'event_admin'] },
+            enabled: true,
+          },
         });
         if (staff !== input.staffIds.length)
           conflict('INVALID_STAFF', 'Choose enabled admin accounts.');
@@ -239,7 +246,7 @@ export class ProgramsService {
       const before = await tx.trainingEvent.findFirst({
         where: {
           id,
-          ...(admin.role === 'super_admin'
+          ...(admin.role === 'system_admin'
             ? {}
             : { occurrences: { some: eventScope(admin) } }),
         },
@@ -296,14 +303,21 @@ export class ProgramsService {
         for (const userId of [...new Set([actor.id, ...input.staffIds])].sort())
           await tx.$queryRaw`SELECT id FROM moe_auth_user WHERE id=${userId} FOR UPDATE`;
         const admin = await assertWrite(tx, actor);
-        if (admin.role === 'admin' && !input.staffIds.includes(admin.id))
+        if (
+          admin.role === 'management_admin' &&
+          !input.staffIds.includes(admin.id)
+        )
           conflict(
             'ASSIGNMENT_REQUIRED',
             'Include yourself in assigned admins.',
           );
         if (
           (await tx.authUser.count({
-            where: { id: { in: input.staffIds }, role: 'admin', enabled: true },
+            where: {
+              id: { in: input.staffIds },
+              role: { in: ['management_admin', 'event_admin'] },
+              enabled: true,
+            },
           })) !== input.staffIds.length
         )
           conflict('INVALID_STAFF', 'Choose enabled admin accounts.');
@@ -317,7 +331,7 @@ export class ProgramsService {
         const before = await tx.trainingEvent.findFirst({
           where: {
             id,
-            ...(admin.role === 'super_admin'
+            ...(admin.role === 'system_admin'
               ? {}
               : { occurrences: { some: eventScope(admin) } }),
           },
@@ -365,7 +379,7 @@ export class ProgramsService {
     );
   }
   async history(actor: Actor, id: string) {
-    if (actor.role !== 'super_admin') throw new NotFoundException();
+    if (actor.role !== 'system_admin') throw new NotFoundException();
     if (
       !(await this.db.client.trainingEvent.findUnique({
         where: { id },

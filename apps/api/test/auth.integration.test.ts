@@ -160,7 +160,7 @@ test(
           name: 'Bad',
           phone: '09791234567',
           password,
-          role: 'super_admin',
+          role: 'system_admin',
         })
         .expect(400);
       await api
@@ -495,7 +495,7 @@ test(
       }).expect(400);
       await write('post', '/api/v1/admin/users', admin.body.token, {
         ...account,
-        role: 'super_admin',
+        role: 'system_admin',
       }).expect(400);
       const staffEmail = 'moe.staff@gmail.com';
       const staffPassword = 'temporary-staff-123';
@@ -507,7 +507,7 @@ test(
           name: 'Email Staff',
           email: ' MOE.Staff@gmail.com ',
           temporaryPassword: staffPassword,
-          role: 'admin',
+          role: 'management_admin',
         },
       ).expect(200);
       assert.equal(emailStaff.body.user.email, staffEmail);
@@ -517,11 +517,11 @@ test(
         .set('X-MOE-Client', 'mobile')
         .send({ email: staffEmail, password: staffPassword })
         .expect(200);
-      assert.equal(staffLogin.body.user.role, 'admin');
+      assert.equal(staffLogin.body.user.role, 'management_admin');
       assert.equal(staffLogin.body.user.mustChangePassword, true);
       await write('post', '/api/v1/admin/users', admin.body.token, {
         ...account,
-        role: 'admin',
+        role: 'management_admin',
       }).expect(400);
       const member = await login(account.phone, account.temporaryPassword);
       assert.equal(member.status, 200);
@@ -602,14 +602,18 @@ test(
         'patch',
         `/api/v1/admin/users/${id}/access`,
         admin.body.token,
-        { enabled: true, role: 'admin', reason: 'Assign staff role' },
+        {
+          enabled: true,
+          role: 'management_admin',
+          reason: 'Assign staff role',
+        },
       ).expect(409);
       await write('post', '/api/v1/account/password', staffLogin.body.token, {
         currentPassword: staffPassword,
         newPassword: 'permanent-staff-456',
       }).expect(200);
       const staff = await login(staffEmail, 'permanent-staff-456');
-      assert.equal(staff.body.user.role, 'admin');
+      assert.equal(staff.body.user.role, 'management_admin');
       await write(
         'post',
         '/api/v1/admin/users',
@@ -620,7 +624,11 @@ test(
         'patch',
         `/api/v1/admin/users/${emailStaff.body.user.id}/access`,
         admin.body.token,
-        { enabled: false, role: 'admin', reason: 'Deactivate test staff' },
+        {
+          enabled: false,
+          role: 'management_admin',
+          reason: 'Deactivate test staff',
+        },
       ).expect(200);
       await api
         .get('/api/v1/members/me')

@@ -297,6 +297,10 @@ const my: Record<string, string> = {
     'QR ပုံကို ဤစက်တွင်သာ ဖတ်ပြီး server သို့ မတင်ပါ။',
   'Reading QR…': 'QR ဖတ်နေသည်…',
   'QR image': 'QR ပုံ',
+  'Select an open event for today before choosing a QR image.':
+    'QR ပုံမရွေးမီ ယနေ့ ဖွင့်ထားသော တွေ့ဆုံပွဲတစ်ခုကို ရွေးပါ။',
+  'Stop the camera before choosing a QR image.':
+    'QR ပုံမရွေးမီ ကင်မရာကို ပိတ်ပါ။',
   'Or scan a QR image': 'သို့မဟုတ် QR ပုံကို ဖတ်မည်',
   'Start camera': 'ကင်မရာ ဖွင့်မည်',
   'Stop camera': 'ကင်မရာ ပိတ်မည်',
@@ -488,6 +492,12 @@ const my: Record<string, string> = {
   'Set the total visits for this member.':
     'ဤအသင်းဝင်အတွက် တက်ရောက်ခွင့်အကြိမ်ရေ သတ်မှတ်ပါ။',
   'Admin console': 'စီမံခန့်ခွဲမှု',
+  'System Admin': 'စနစ်စီမံခန့်ခွဲသူ',
+  'Management Admin': 'လုပ်ငန်းစီမံခန့်ခွဲသူ',
+  'Event Admin': 'ပွဲတာဝန်ခံ',
+  'System Admin console': 'စနစ်စီမံခန့်ခွဲမှု',
+  'Management Admin console': 'လုပ်ငန်းစီမံခန့်ခွဲမှု',
+  'Event Admin console': 'ပွဲတာဝန်ခံ စာမျက်နှာ',
   'Super Admin console': 'အဓိက စီမံခန့်ခွဲမှု',
   'Member account': 'အသင်းဝင်အကောင့်',
   'Welcome back': 'ပြန်လည်ကြိုဆိုပါသည်',

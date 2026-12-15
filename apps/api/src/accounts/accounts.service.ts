@@ -72,7 +72,7 @@ export class AccountsService {
     if (
       !user.enabled ||
       (admin &&
-        (!['super_admin', 'admin'].includes(user.role) ||
+        (!['system_admin', 'management_admin'].includes(user.role) ||
           user.mustChangePassword))
     )
       throw new ForbiddenException();
@@ -87,7 +87,9 @@ export class AccountsService {
       (result, group) => ({
         total: result.total + group._count._all,
         enabled: result.enabled + (group.enabled ? group._count._all : 0),
-        staff: result.staff + (group.role === 'admin' ? group._count._all : 0),
+        staff:
+          result.staff +
+          (group.role === 'management_admin' ? group._count._all : 0),
         passwordChangesRequired:
           result.passwordChangesRequired +
           (group.mustChangePassword ? group._count._all : 0),
@@ -99,7 +101,12 @@ export class AccountsService {
     limit: number,
     cursor?: string,
     search?: string,
-    role?: 'super_admin' | 'admin' | 'member',
+    role?:
+      | 'system_admin'
+      | 'management_admin'
+      | 'member'
+      | 'event_admin'
+      | 'assignable_admin',
     enabled?: boolean,
   ) {
     const users = await this.db.client.authUser.findMany({
@@ -108,7 +115,11 @@ export class AccountsService {
       orderBy: { id: 'asc' },
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       where: {
-        ...(role ? { role } : {}),
+        ...(role === 'assignable_admin'
+          ? { role: { in: ['management_admin', 'event_admin'] } }
+          : role
+            ? { role }
+            : {}),
         ...(enabled !== undefined ? { enabled } : {}),
         ...(search
           ? {
@@ -133,7 +144,9 @@ export class AccountsService {
                     ]
                   : []),
                 {
-                  role: { in: ['super_admin', 'admin'] },
+                  role: {
+                    in: ['system_admin', 'management_admin', 'event_admin'],
+                  },
                   email: { contains: search, mode: 'insensitive' },
                 },
               ],
@@ -159,7 +172,7 @@ export class AccountsService {
       phone?: string;
       email?: string;
       temporaryPassword: string;
-      role: 'member' | 'admin';
+      role: 'member' | 'management_admin' | 'event_admin';
     },
   ) {
     await this.limit(actor.id);
@@ -306,8 +319,8 @@ export class AccountsService {
         });
         if (!target) throw new NotFoundException();
         if (
-          target.role === 'super_admin' &&
-          currentActor.role !== 'super_admin'
+          target.role === 'system_admin' &&
+          currentActor.role !== 'system_admin'
         )
           throw new ForbiddenException('Super Admin account is protected');
         const credential = await tx.authAccount.findFirst({
@@ -354,7 +367,7 @@ export class AccountsService {
     actor: Actor,
     targetId: string,
     enabled: boolean,
-    role: 'member' | 'admin',
+    role: 'member' | 'management_admin' | 'event_admin',
     reason: string,
   ) {
     await this.limit(actor.id);
@@ -362,7 +375,7 @@ export class AccountsService {
       await this.authorize(tx, actor, true, targetId);
       const target = await tx.authUser.findUnique({ where: { id: targetId } });
       if (!target) throw new NotFoundException();
-      if (target.role === 'super_admin' || targetId === actor.id)
+      if (target.role === 'system_admin' || targetId === actor.id)
         throw new ForbiddenException(
           'Cannot alter an Admin through this endpoint',
         );
@@ -370,7 +383,7 @@ export class AccountsService {
         target.role !== role &&
         ((role === 'member' &&
           (!target.phone || target.email !== phoneIdentity(target.phone))) ||
-          (role === 'admin' && !consoleEmail.safeParse(target.email).success))
+          (role !== 'member' && !consoleEmail.safeParse(target.email).success))
       )
         throw new ConflictException(
           'Changing this role requires migrating its sign-in identifier first.',

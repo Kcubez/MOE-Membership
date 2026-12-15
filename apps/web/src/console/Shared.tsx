@@ -218,9 +218,13 @@ export function RoleBadge({ role }: { role: string }) {
   return (
     <span className={`c-role c-role-${role}`}>
       {t(
-        role === 'super_admin'
-          ? 'Super Admin'
-          : role.charAt(0).toUpperCase() + role.slice(1),
+        role === 'system_admin'
+          ? 'System Admin'
+          : role === 'event_admin'
+            ? 'Event Admin'
+            : role === 'management_admin'
+              ? 'Management Admin'
+              : role.charAt(0).toUpperCase() + role.slice(1),
       )}
     </span>
   );

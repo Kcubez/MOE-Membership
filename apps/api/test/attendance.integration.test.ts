@@ -68,11 +68,11 @@ test(
         m = await sign('Scan Test Member', '09791234575'),
         outsider = await sign('Scan Unassigned Staff', '09791234576');
       await pool.query(
-        "UPDATE moe_auth_user SET role='super_admin' WHERE id=$1",
+        "UPDATE moe_auth_user SET role='system_admin' WHERE id=$1",
         [admin.body.user.id],
       );
       await pool.query(
-        "UPDATE moe_auth_user SET role='admin' WHERE id=ANY($1::text[])",
+        "UPDATE moe_auth_user SET role='management_admin' WHERE id=ANY($1::text[])",
         [[a.body.user.id, b.body.user.id, outsider.body.user.id]],
       );
       const send = (
@@ -427,9 +427,10 @@ test(
         ).rows[0].n,
         0,
       );
-      await pool.query("UPDATE moe_auth_user SET role='admin' WHERE id=$1", [
-        a.body.user.id,
-      ]);
+      await pool.query(
+        "UPDATE moe_auth_user SET role='management_admin' WHERE id=$1",
+        [a.body.user.id],
+      );
       {
         // API cancellation preserves the original record and refunds once, including concurrent retries.
         const cancelPlan = await makePlan(1),

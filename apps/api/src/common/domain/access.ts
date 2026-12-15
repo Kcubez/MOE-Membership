@@ -6,6 +6,7 @@ export async function assertWrite(
   tx: Prisma.TransactionClient,
   actor: Actor,
   targetId = actor.id,
+  allowEventAdmin = false,
 ) {
   for (const id of [...new Set([actor.id, targetId])].sort())
     await tx.$queryRaw`SELECT id FROM moe_auth_user WHERE id=${id} FOR UPDATE`;
@@ -24,7 +25,10 @@ export async function assertWrite(
     throw new UnauthorizedException();
   if (
     !user.enabled ||
-    !['super_admin', 'admin'].includes(user.role) ||
+    !(
+      ['system_admin', 'management_admin'].includes(user.role) ||
+      (allowEventAdmin && user.role === 'event_admin')
+    ) ||
     user.mustChangePassword
   )
     throw new ForbiddenException();

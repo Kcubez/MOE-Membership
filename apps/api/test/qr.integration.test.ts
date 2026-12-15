@@ -85,14 +85,15 @@ test(
     try {
       const admin = await sign('QR Test Admin', '09791234569');
       await pool.query(
-        "UPDATE moe_auth_user SET role='super_admin' WHERE id=$1",
+        "UPDATE moe_auth_user SET role='system_admin' WHERE id=$1",
         [admin.body.user.id],
       );
       const member = await sign('QR Test Member', '09791234570');
       const staff = await sign('QR Test Staff', '09791234571');
-      await pool.query("UPDATE moe_auth_user SET role='admin' WHERE id=$1", [
-        staff.body.user.id,
-      ]);
+      await pool.query(
+        "UPDATE moe_auth_user SET role='management_admin' WHERE id=$1",
+        [staff.body.user.id],
+      );
       const token = admin.body.token,
         memberToken = member.body.token,
         memberId = member.body.user.id;

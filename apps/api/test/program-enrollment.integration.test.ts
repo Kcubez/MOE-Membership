@@ -66,11 +66,11 @@ test(
         member = await sign('Member', '09791234604'),
         second = await sign('Second', '09791234605');
       await pool.query(
-        "UPDATE moe_auth_user SET role='super_admin' WHERE id=$1",
+        "UPDATE moe_auth_user SET role='system_admin' WHERE id=$1",
         [superAdmin.user.id],
       );
       await pool.query(
-        "UPDATE moe_auth_user SET role='admin' WHERE id=ANY($1::text[])",
+        "UPDATE moe_auth_user SET role='management_admin' WHERE id=ANY($1::text[])",
         [[admin.user.id, other.user.id]],
       );
       const get = (path: string, token = superAdmin.token) =>
@@ -741,6 +741,63 @@ test(
           .body.items.length,
         2,
       );
+      await pool.query(
+        "UPDATE moe_auth_user SET role='event_admin' WHERE id=$1",
+        [other.user.id],
+      );
+      await get('/sessions/' + first, other.token).expect(200);
+      const rosterForEventAdmin = await get(
+        '/admin/check-in-members?event_id=' + event.id,
+        other.token,
+      ).expect(200);
+      assert.equal(rosterForEventAdmin.body.sessionId, first);
+      await write(
+        '/sessions/' + first + '/check-ins',
+        { requestId: randomUUID(), qrPayload: qr1 },
+        other.token,
+      ).expect(200);
+      await write(
+        '/sessions/' + first + '/check-ins',
+        {
+          requestId: randomUUID(),
+          userId: member.user.id,
+          reason: 'Manual test',
+        },
+        other.token,
+      ).expect(200);
+      await get('/admin/attendance', other.token).expect(200);
+      await get('/sessions/' + manualSession, other.token).expect(404);
+      await get(
+        '/admin/check-in-members?event_id=' + manualEvent.id,
+        other.token,
+      ).expect(404);
+      await write(
+        '/sessions/' + manualSession + '/check-ins',
+        { requestId: randomUUID(), qrPayload: qr1 },
+        other.token,
+      ).expect(404);
+      for (const route of [
+        '/admin/users',
+        '/admin/categories',
+        '/admin/programs',
+        '/admin/training-events',
+        '/admin/enrollments',
+      ])
+        await get(route, other.token).expect(403);
+      await write(
+        '/admin/sessions/' + first + '/attendance/backfill',
+        {},
+        other.token,
+      ).expect(403);
+      await write(
+        '/admin/attendance/' + success.attendanceId + '/cancel',
+        { reason: 'Forbidden' },
+        other.token,
+      ).expect(403);
+      await get(
+        '/admin/training-events/' + event.id + '/audit',
+        other.token,
+      ).expect(403);
       // PostgreSQL guards enforce snapshot immutability even outside the API.
       await assert.rejects(
         pool.query('UPDATE memberships SET "totalVisits"=50 WHERE id=$1', [

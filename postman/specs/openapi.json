@@ -677,7 +677,7 @@
                     "required": ["email"],
                     "properties": {
                       "role": {
-                        "enum": ["admin"]
+                        "enum": ["management_admin", "event_admin"]
                       }
                     },
                     "not": {
@@ -706,7 +706,7 @@
                   },
                   "role": {
                     "type": "string",
-                    "enum": ["member", "admin"]
+                    "enum": ["member", "management_admin", "event_admin"]
                   }
                 }
               }
@@ -756,7 +756,13 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": ["super_admin", "admin", "member"]
+              "enum": [
+                "system_admin",
+                "management_admin",
+                "event_admin",
+                "member",
+                "assignable_admin"
+              ]
             }
           },
           {
@@ -1069,7 +1075,7 @@
                   },
                   "role": {
                     "type": "string",
-                    "enum": ["member", "admin"]
+                    "enum": ["member", "management_admin", "event_admin"]
                   },
                   "reason": {
                     "type": "string",
@@ -4097,7 +4103,7 @@
             }
           }
         ],
-        "description": "Admin/Super Admin only. id is the occurrence/session ID, not the parent event ID. Send either {requestId,qrPayload} or {requestId,userId,reason}; mixed payloads are rejected. Manual uses current server time on today Asia/Yangon and records method=manual plus the reason in audit. Both modes share assignment, enabled-member, selected date, validity, quota, capacity and duplicate locks. Preserve the same requestId and payload on network retries. Manual requires no QR; it cannot backdate. Use the separate backfill endpoint for historical corrections.",
+        "description": "System, Management or assigned Event Admin. id is the occurrence/session ID, not the parent event ID. Send either {requestId,qrPayload} or {requestId,userId,reason}; mixed payloads are rejected. Manual uses current server time on today Asia/Yangon and records method=manual plus the reason in audit. Both modes share assignment, enabled-member, selected date, validity, quota, capacity and duplicate locks. Preserve the same requestId and payload on network retries. Manual requires no QR; it cannot backdate. Use the separate backfill endpoint for historical corrections.",
         "requestBody": {
           "required": true,
           "content": {
@@ -8045,7 +8051,12 @@
           },
           "role": {
             "type": "string",
-            "enum": ["member", "admin", "super_admin"]
+            "enum": [
+              "member",
+              "management_admin",
+              "system_admin",
+              "event_admin"
+            ]
           },
           "mustChangePassword": {
             "type": "boolean"
@@ -8118,7 +8129,12 @@
           },
           "role": {
             "type": "string",
-            "enum": ["member", "admin", "super_admin"]
+            "enum": [
+              "member",
+              "management_admin",
+              "system_admin",
+              "event_admin"
+            ]
           },
           "enabled": {
             "type": "boolean"

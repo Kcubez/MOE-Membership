@@ -36,7 +36,10 @@ export class HistoryService {
     scope: 'admin' | 'staff' | 'own',
   ) {
     const own = scope === 'own';
-    if (!own && !['super_admin', 'admin'].includes(actor.role))
+    if (
+      !own &&
+      !['system_admin', 'management_admin', 'event_admin'].includes(actor.role)
+    )
       throw new ForbiddenException();
     if (own && q.userId !== undefined)
       throw new BadRequestException({
@@ -79,7 +82,7 @@ export class HistoryService {
           }
         : {}),
       AND: [
-        ...(!own && actor.role === 'admin'
+        ...(!own && actor.role !== 'system_admin'
           ? [{ session: eventScope(actor) }]
           : []),
         ...(after

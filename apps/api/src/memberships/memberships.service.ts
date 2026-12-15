@@ -35,7 +35,7 @@ function includeFor(actor?: Pick<Actor, 'id' | 'role'>) {
     ...include,
     occurrences: {
       ...include.occurrences,
-      ...(actor?.role === 'admin'
+      ...(actor?.role === 'management_admin'
         ? { where: { session: eventScope(actor) } }
         : {}),
     },
@@ -263,7 +263,7 @@ export class MembershipsService {
             where: {
               id: eventId,
               planId: plan.id,
-              ...(admin.role === 'super_admin'
+              ...(admin.role === 'system_admin'
                 ? {}
                 : { occurrences: { some: eventScope(admin) } }),
             },

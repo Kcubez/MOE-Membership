@@ -117,8 +117,10 @@ function readPage() {
 function allowedPages(role: string) {
   return pages.filter(
     (item) =>
-      role === 'super_admin' ||
-      (role === 'admin' && !['reports', 'audit-logs'].includes(item.key)),
+      role === 'system_admin' ||
+      (role === 'management_admin' &&
+        !['reports', 'audit-logs'].includes(item.key)) ||
+      (role === 'event_admin' && ['scanner', 'attendance'].includes(item.key)),
   );
 }
 function memberAppUrl() {
@@ -226,7 +228,10 @@ function Console({
   useEffect(() => {
     if (checking || restoreError) return;
     const path = canonicalPath();
-    const consoleRole = user?.role === 'super_admin' || user?.role === 'admin';
+    const consoleRole =
+      user?.role === 'system_admin' ||
+      user?.role === 'management_admin' ||
+      user?.role === 'event_admin';
     const legacy = path === '/console/qr';
     const known =
       !!memberSection(path) ||
@@ -265,7 +270,7 @@ function Console({
       consoleRole &&
       !allowedPages(user.role).some((item) => pagePath(item.key) === path)
     )
-      target = '/console';
+      target = user.role === 'event_admin' ? '/console/scanner' : '/console';
     else if (path !== window.location.pathname)
       target = path + window.location.search;
     if (target && target !== address) {
@@ -433,9 +438,29 @@ function Console({
         />
       </Suspense>
     );
-  const isAdmin = ['super_admin', 'admin'].includes(user.role);
+  const isAdmin = ['system_admin', 'management_admin'].includes(user.role);
   const allowed = allowedPages(user.role);
-  const current = allowed.find((item) => item.key === page) || allowed[0]!;
+  const current = allowed.find((item) => item.key === page) || allowed[0];
+  if (!current)
+    return (
+      <div className="console-ui c-auth-screen">
+        <div className="c-auth-card">
+          <Brand />
+          <Alert>
+            {notice?.text || t('This account role cannot open the console.')}
+          </Alert>
+          <button
+            className="c-button primary"
+            disabled={logoutBusy}
+            aria-busy={logoutBusy}
+            onClick={() => void logout()}
+          >
+            {logoutBusy && <Spinner />}
+            {t('Sign out')}
+          </button>
+        </div>
+      </div>
+    );
   return (
     <div className="console-ui c-app">
       {menu && (
@@ -464,11 +489,11 @@ function Console({
         </div>
         <p className="c-nav-label">
           {t(
-            user.role === 'super_admin'
-              ? 'Super Admin console'
-              : user.role === 'admin'
-                ? 'Admin console'
-                : 'Member account',
+            user.role === 'system_admin'
+              ? 'System Admin console'
+              : user.role === 'management_admin'
+                ? 'Management Admin console'
+                : 'Event Admin console',
           )}
         </p>
         <nav aria-label="Workspace">
@@ -521,11 +546,11 @@ function Console({
                 )}
               </span>
               <strong>
-                {user.role === 'super_admin'
-                  ? t('Super Admin')
-                  : user.role === 'admin'
-                    ? t('Admin')
-                    : user.name}
+                {user.role === 'system_admin'
+                  ? t('System Admin')
+                  : user.role === 'management_admin'
+                    ? t('Management Admin')
+                    : t('Event Admin')}
               </strong>
             </div>
           </div>
@@ -582,7 +607,7 @@ function Console({
             />
           ) : current.key === 'plans' || current.key === 'trash' ? (
             <Plans
-              canAudit={user.role === 'super_admin'}
+              canAudit={user.role === 'system_admin'}
               key={current.key}
               trash={current.key === 'trash'}
               onAuthError={authError}
@@ -590,13 +615,13 @@ function Console({
             />
           ) : current.key === 'memberships' ? (
             <Memberships
-              canAudit={user.role === 'super_admin'}
+              canAudit={user.role === 'system_admin'}
               onAuthError={authError}
               onNotice={(text) => setNotice({ text, success: true })}
             />
           ) : current.key === 'sessions' ? (
             <TrainingEvents
-              canAudit={user.role === 'super_admin'}
+              canAudit={user.role === 'system_admin'}
               onAuthError={authError}
               onNotice={(text) => setNotice({ text, success: true })}
             />
@@ -1067,7 +1092,7 @@ function SelfOverview({ user }: { user: Identity }) {
         )}
         <p className="c-muted">
           {t(
-            user.role === 'admin'
+            user.role === 'management_admin'
               ? 'Open Meetup events in the navigation to view your assignments. QR scanning will be added next.'
               : 'Open Personal QR in the navigation to view your QR. Your membership screens will be added later.',
           )}

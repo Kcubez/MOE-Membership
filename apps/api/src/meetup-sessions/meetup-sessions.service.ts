@@ -108,7 +108,7 @@ export class MeetupSessionsService {
         ...select,
         assignments: {
           ...select.assignments,
-          ...(['super_admin', 'admin'].includes(actor.role)
+          ...(['system_admin', 'management_admin'].includes(actor.role)
             ? {}
             : { where: { userId: actor.id } }),
         },
@@ -121,7 +121,7 @@ export class MeetupSessionsService {
       items: items
         .slice(0, query.limit)
         .map((item) =>
-          view(item, ['super_admin', 'admin'].includes(actor.role)),
+          view(item, ['system_admin', 'management_admin'].includes(actor.role)),
         ),
       nextCursor:
         items.length > query.limit ? items[query.limit - 1]!.id : null,
@@ -134,14 +134,17 @@ export class MeetupSessionsService {
         ...select,
         assignments: {
           ...select.assignments,
-          ...(['super_admin', 'admin'].includes(actor.role)
+          ...(['system_admin', 'management_admin'].includes(actor.role)
             ? {}
             : { where: { userId: actor.id } }),
         },
       },
     });
     if (!item) throw new NotFoundException();
-    return view(item, ['super_admin', 'admin'].includes(actor.role));
+    return view(
+      item,
+      ['system_admin', 'management_admin'].includes(actor.role),
+    );
   }
   private async lockStaff(
     tx: Prisma.TransactionClient,
@@ -152,7 +155,11 @@ export class MeetupSessionsService {
       await tx.$queryRaw`SELECT id FROM moe_auth_user WHERE id=${id} FOR UPDATE`;
     const admin = await assertWrite(tx, actor);
     const count = await tx.authUser.count({
-      where: { id: { in: ids }, role: 'admin', enabled: true },
+      where: {
+        id: { in: ids },
+        role: { in: ['management_admin', 'event_admin'] },
+        enabled: true,
+      },
     });
     if (count !== ids.length)
       conflict(
@@ -165,7 +172,10 @@ export class MeetupSessionsService {
     return this.db.client.$transaction(
       async (tx) => {
         const admin = await this.lockStaff(tx, actor, input.staffIds);
-        if (admin.role === 'admin' && !input.staffIds.includes(admin.id))
+        if (
+          admin.role === 'management_admin' &&
+          !input.staffIds.includes(admin.id)
+        )
           conflict(
             'ASSIGNMENT_REQUIRED',
             'Include yourself in assigned admins.',
@@ -268,7 +278,10 @@ export class MeetupSessionsService {
     return this.db.client.$transaction(
       async (tx) => {
         const admin = await this.lockStaff(tx, actor, input.staffIds);
-        if (admin.role === 'admin' && !input.staffIds.includes(admin.id))
+        if (
+          admin.role === 'management_admin' &&
+          !input.staffIds.includes(admin.id)
+        )
           conflict(
             'ASSIGNMENT_REQUIRED',
             'Include yourself in assigned admins.',
@@ -321,7 +334,7 @@ export class MeetupSessionsService {
     );
   }
   async history(actor: Actor, id: string) {
-    if (actor.role !== 'super_admin') throw new ForbiddenException();
+    if (actor.role !== 'system_admin') throw new ForbiddenException();
     await this.get(actor, id);
     return {
       items: await this.db.client.domainAudit.findMany({

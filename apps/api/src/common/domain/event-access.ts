@@ -4,8 +4,8 @@ export function eventScope(actor: {
   id: string;
   role: string;
 }): Prisma.MeetupSessionWhereInput {
-  if (actor.role === 'super_admin') return {};
-  if (actor.role === 'admin')
+  if (actor.role === 'system_admin') return {};
+  if (['management_admin', 'event_admin'].includes(actor.role))
     return { assignments: { some: { userId: actor.id } } };
   throw new ForbiddenException();
 }

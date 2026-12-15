@@ -32,7 +32,6 @@ export class AttendanceController {
     private readonly cancellations: CancellationService,
   ) {}
   @Get('admin/check-in-members')
-  @UseGuards(AdminGuard)
   @Header('Cache-Control', 'private, no-store')
   searchMembers(@Req() req: AuthenticatedRequest, @Query() q: unknown) {
     return this.service.searchMembers(

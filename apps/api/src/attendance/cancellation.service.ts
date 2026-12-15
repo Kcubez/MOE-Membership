@@ -12,7 +12,7 @@ import { retryable } from './transaction.js';
 export class CancellationService {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
   async cancel(actor: Actor, id: string, reason: string) {
-    if (!['super_admin', 'admin'].includes(actor.role))
+    if (!['system_admin', 'management_admin'].includes(actor.role))
       throw new ForbiddenException();
     for (let attempt = 0; ; attempt++) {
       try {

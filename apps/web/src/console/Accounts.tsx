@@ -144,12 +144,21 @@ export function Accounts(props: Props) {
               }}
             >
               <option value="">{t('All roles')}</option>
-              {['member', 'admin', 'super_admin'].map((value) => (
+              {[
+                'member',
+                'management_admin',
+                'system_admin',
+                'event_admin',
+              ].map((value) => (
                 <option key={value} value={value}>
                   {t(
-                    value === 'super_admin'
-                      ? 'Super Admin'
-                      : value[0]!.toUpperCase() + value.slice(1),
+                    value === 'system_admin'
+                      ? 'System Admin'
+                      : value === 'event_admin'
+                        ? 'Event Admin'
+                        : value === 'management_admin'
+                          ? 'Management Admin'
+                          : 'Member',
                   )}
                 </option>
               ))}
@@ -269,9 +278,9 @@ export function Accounts(props: Props) {
                           </button>
                           <button
                             className="c-button secondary small"
-                            disabled={account.role === 'super_admin'}
+                            disabled={account.role === 'system_admin'}
                             title={
-                              account.role === 'super_admin'
+                              account.role === 'system_admin'
                                 ? 'Admin access is protected'
                                 : t('Edit access')
                             }
@@ -286,8 +295,8 @@ export function Accounts(props: Props) {
                           <button
                             className="c-button secondary small"
                             disabled={
-                              account.role === 'super_admin' &&
-                              props.user.role !== 'super_admin'
+                              account.role === 'system_admin' &&
+                              props.user.role !== 'system_admin'
                             }
                             title={t('Reset password')}
                             aria-label={`Reset password for ${account.name}`}
@@ -366,7 +375,7 @@ export function Accounts(props: Props) {
       </p>
       {action?.kind === 'qr' ? (
         <RegenerateQrDialog
-          canAudit={props.user.role === 'super_admin'}
+          canAudit={props.user.role === 'system_admin'}
           account={action.account}
           onClose={() => setAction(undefined)}
           onDone={changed}
@@ -407,8 +416,12 @@ function AccountDialog({
   const target = 'account' in action ? action.account : undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [role, setRole] = useState<'member' | 'admin'>(
-    target?.role === 'admin' ? 'admin' : 'member',
+  const [role, setRole] = useState<
+    'member' | 'management_admin' | 'event_admin'
+  >(
+    target?.role === 'management_admin' || target?.role === 'event_admin'
+      ? target.role
+      : 'member',
   );
   const [enabled, setEnabled] = useState(target?.enabled ?? true);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -421,7 +434,7 @@ function AccountDialog({
       if (action.kind === 'create') {
         const result = await consoleApi.create({
           name: String(form.get('name') || '').trim(),
-          ...(role === 'admin'
+          ...(role !== 'member'
             ? { email: String(form.get('email') || '').trim() }
             : { phone: String(form.get('phone') || '').trim() }),
           temporaryPassword: String(form.get('password') || ''),
@@ -479,10 +492,13 @@ function AccountDialog({
             <Select
               aria-label={t('Role')}
               value={role}
-              onValueChange={(value) => setRole(value as 'member' | 'admin')}
+              onValueChange={(value) =>
+                setRole(value as 'member' | 'management_admin' | 'event_admin')
+              }
             >
               <option value="member">{t('Member')}</option>
-              <option value="admin">{t('Admin')}</option>
+              <option value="management_admin">{t('Management Admin')}</option>
+              <option value="event_admin">{t('Event Admin')}</option>
             </Select>
           </label>
         )}
@@ -498,7 +514,7 @@ function AccountDialog({
                 autoComplete="off"
               />
             </label>
-            {role === 'admin' ? (
+            {role !== 'member' ? (
               <label>
                 {t('Email address')}
                 <input
