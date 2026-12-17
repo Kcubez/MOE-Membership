@@ -701,6 +701,8 @@ Object.assign(my, {
     'ပွဲဈေးနှုန်းနှင့် မတူညီသောကြောင့် အကြောင်းရင်း ထည့်သွင်းရန် လိုအပ်ပါသည်။',
   'Optional unless you change the price from the event price.':
     'ပွဲဈေးနှုန်းကို ပြောင်းလဲမှသာ ထည့်သွင်းရန် လိုအပ်ပါသည်။',
+  'Optional — explain why this bonus enrollment was granted.':
+    'ရွေးချယ်ထည့်နိုင်သည် — ဤအခမဲ့ Bonus စာရင်းသွင်းမှု ပေးရသည့် အကြောင်းရင်း။',
   'e.g. Returning member discount, early-bird offer, or scholarship…':
     'ဥပမာ — အဖွဲ့ဝင်ဟောင်း လျှော့ဈေး၊ Early-bird discount စသည်…',
 });

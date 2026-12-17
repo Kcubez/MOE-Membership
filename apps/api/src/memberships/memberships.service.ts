@@ -428,14 +428,8 @@ export class MembershipsService {
           undefined,
           {
             ...snapshot(item),
-            ...(priceChanged
-              ? {
-                  originalPrice: eventPrice.toString(),
-                  ...(priceChangeReason && !input.bonus
-                    ? { priceChangeReason }
-                    : {}),
-                }
-              : {}),
+            ...(priceChanged ? { originalPrice: eventPrice.toString() } : {}),
+            ...(priceChangeReason ? { priceChangeReason } : {}),
           },
         );
         return view(item);
