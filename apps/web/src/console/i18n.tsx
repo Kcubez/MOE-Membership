@@ -690,6 +690,19 @@ Object.assign(my, {
     'ဤအဖွဲ့ဝင်သည် ဤအစီအစဉ်တွင် စာရင်းသွင်းပြီးသားဖြစ်ပါသည်။',
   'You can adjust the enrollment price below if offering a returning-member discount.':
     'အဖွဲ့ဝင်ဟောင်း လျှော့ဈေးပေးလိုပါက အောက်ပါ ဈေးနှုန်းကွက်တွင် ပြင်ဆင်နိုင်ပါသည်။',
+  Bonus: 'အခမဲ့ (Bonus)',
+  'Select Yes to make this enrollment free.':
+    'ဤစာရင်းသွင်းမှုကို အခမဲ့ပြုလုပ်လိုပါက Yes ကို ရွေးပါ။',
+  'Free bonus enrollment.': 'အခမဲ့ Bonus စာရင်းသွင်းမှု။',
+  'Prefilled from the selected event.':
+    'ရွေးချယ်ထားသော ပွဲ၏ ဈေးနှုန်းကို အလိုအလျောက် ဖြည့်ထားပါသည်။',
+  'Price reason': 'ဈေးနှုန်း အကြောင်းရင်း',
+  'Required because the enrollment price differs from the event price.':
+    'ပွဲဈေးနှုန်းနှင့် မတူညီသောကြောင့် အကြောင်းရင်း ထည့်သွင်းရန် လိုအပ်ပါသည်။',
+  'Optional unless you change the price from the event price.':
+    'ပွဲဈေးနှုန်းကို ပြောင်းလဲမှသာ ထည့်သွင်းရန် လိုအပ်ပါသည်။',
+  'e.g. Returning member discount, early-bird offer, or scholarship…':
+    'ဥပမာ — အဖွဲ့ဝင်ဟောင်း လျှော့ဈေး၊ Early-bird discount စသည်…',
 });
 const displayTerms: Record<string, string> = {
   Memberships: 'Enrollments',

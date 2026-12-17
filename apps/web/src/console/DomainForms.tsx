@@ -52,6 +52,7 @@ export function Field({
     'Program name',
     'Category name',
     'Description',
+    'Price reason',
     'Reason',
     'Notes',
     'Event',
@@ -1256,7 +1257,7 @@ export function EnrollmentDialog({
         endDate: end,
         bonus,
         pricePaid: bonus ? '0' : price,
-        ...(priceChanged ? { priceChangeReason } : {}),
+        ...(!bonus && priceChangeReason ? { priceChangeReason } : {}),
         ...(bonus ? {} : { paymentMethod: method }),
         ...(!bonus && method === 'Bank Transfer'
           ? { paymentProofId: attachedProof }
@@ -1623,17 +1624,24 @@ export function EnrollmentDialog({
             onChange={(e) => setPrice(e.target.value)}
           />
         </Field>
-        {priceChanged && (
+        {!bonus && (
           <Field
-            label="Price change reason"
-            hint="Explain why the enrollment price differs from the event price."
+            label="Price reason"
+            hint={
+              priceChanged
+                ? 'Required because the enrollment price differs from the event price.'
+                : 'Optional unless you change the price from the event price.'
+            }
           >
             <textarea
               key={event?.id}
               name="priceChangeReason"
-              required
+              required={priceChanged}
               maxLength={500}
               rows={2}
+              placeholder={t(
+                'e.g. Returning member discount, early-bird offer, or scholarship…',
+              )}
             />
           </Field>
         )}
