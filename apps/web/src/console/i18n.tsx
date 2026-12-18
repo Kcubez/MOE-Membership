@@ -705,6 +705,39 @@ Object.assign(my, {
     'ရွေးချယ်ထည့်နိုင်သည် — ဤအခမဲ့ Bonus စာရင်းသွင်းမှု ပေးရသည့် အကြောင်းရင်း။',
   'e.g. Returning member discount, early-bird offer, or scholarship…':
     'ဥပမာ — အဖွဲ့ဝင်ဟောင်း လျှော့ဈေး၊ Early-bird discount စသည်…',
+  'Select a program type first': 'Program Type ကို အရင်ရွေးပါ',
+  'Select a program type first.': 'Program Type ကို အရင်ရွေးချယ်ပါ။',
+  'Filtered by the chosen program type.':
+    'ရွေးထားသည့် Program Type ၏ အစီအစဉ်များသာ ပြသသည်။',
+  'Auto-filled from the event start date — editable.':
+    'သင်တန်းပွဲ စတင်ရက်မှ အလိုအလျောက် ဖြည့်ထားသည် — ပြင်ဆင်နိုင်သည်။',
+  'Auto-filled from the event end date — editable.':
+    'သင်တန်းပွဲ ပြီးဆုံးရက်မှ အလိုအလျောက် ဖြည့်ထားသည် — ပြင်ဆင်နိုင်သည်။',
+  'Assign Event Admin': 'Assign Event Admin',
+  'Assigned event admins': 'တာဝန်ပေးထားသော Event Admin များ',
+  'Save event admins': 'Event Admin သတ်မှတ်မှု သိမ်းမည်',
+  'At least one event admin must be assigned; only assigned event admins can scan and check in this event.':
+    'အနည်းဆုံး Event Admin တစ်ဦး သတ်မှတ်ပါ။ သတ်မှတ်ထားသည့် Event Admin များသာ QR စစ်၍ တက်ရောက်မှု မှတ်တမ်းတင်နိုင်သည်။',
+  'Fill consecutive days': 'ဆက်တိုက်ရက်များ အလိုအလျောက်ဖြည့်မည်',
+  Day: 'ရက်',
+  Session: 'အပိုင်း',
+  'Use default': 'မူလတန်ဖိုးပြန်သုံးမည်',
+  'Reset time and location to event default':
+    'အချိန်နှင့် နေရာကို ပွဲ၏ မူလတန်ဖိုးသို့ ပြန်ပြောင်းမည်',
+  Default: 'မူလ',
+  'Select all': 'အားလုံးရွေးမည်',
+  'Clear selection': 'ရွေးထားသည်များ ဖျက်မည်',
+  'Change program type?': 'Program Type ပြောင်းမလား?',
+  'Change program?': 'Program ပြောင်းမလား?',
+  'Replace current settings?': 'လက်ရှိဖြည့်ထားသည်များကို အစားထိုးမလား?',
+  'Changing the program type will clear the selected program, dates, time/address overrides, and assigned event admins.':
+    'Program Type ပြောင်းလိုက်ပါက ရွေးထားသော Program၊ ရက်စွဲများ၊ အချိန်/နေရာ ပြင်ဆင်ချက်များနှင့် သတ်မှတ်ထားသော Event Admin များ ပျက်သွားပါမည်။',
+  'Changing the program will clear entered dates, time/address overrides, and assigned event admins.':
+    'Program ပြောင်းလိုက်ပါက ဖြည့်ထားသော ရက်စွဲများ၊ အချိန်/နေရာ ပြင်ဆင်ချက်များနှင့် သတ်မှတ်ထားသော Event Admin များ ပျက်သွားပါမည်။',
+  'Loading the last event settings will replace your current program, dates, overrides, and assigned event admins.':
+    'ယခင်ပွဲဆက်တင်များ ပြန်တင်ပါက လက်ရှိ Program၊ ရက်စွဲများ၊ ပြင်ဆင်ချက်များနှင့် Event Admin များ အစားထိုးသွားပါမည်။',
+  'Clear & continue': 'ရှင်းပြီး ဆက်လုပ်မည်',
+  'Replace settings': 'အစားထိုးမည်',
 });
 const displayTerms: Record<string, string> = {
   Memberships: 'Enrollments',

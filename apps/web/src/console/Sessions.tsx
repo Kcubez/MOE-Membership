@@ -339,10 +339,12 @@ export function StaffPicker({
   ids,
   onChange,
   onAuthError,
+  label = 'Assigned admin',
 }: {
   ids: string[];
   onChange: (ids: string[]) => void;
   onAuthError: CatalogProps['onAuthError'];
+  label?: string;
 }) {
   const t = useText();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -404,7 +406,7 @@ export function StaffPicker({
   return (
     <fieldset className="c-staff-picker">
       <legend>
-        {t('Assigned admin')} ({ids.length})
+        {t(label)} ({ids.length})
       </legend>
       <div className="c-admin-combobox">
         <button
@@ -414,7 +416,7 @@ export function StaffPicker({
           aria-expanded={pickerOpen}
           onClick={() => setPickerOpen((value) => !value)}
         >
-          {t('Assigned admin')} ({ids.length})
+          {t(label)} ({ids.length})
         </button>
         <FloatingPickerMenu
           open={pickerOpen}

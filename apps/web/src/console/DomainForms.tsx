@@ -4,6 +4,8 @@ import {
   Children,
   isValidElement,
   useEffect,
+  useId,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -13,8 +15,11 @@ import {
   CheckIcon,
   ClockIcon,
   CopyIcon,
+  Cross2Icon,
+  ExclamationTriangleIcon,
   GlobeIcon,
   InfoCircledIcon,
+  ResetIcon,
   SewingPinIcon,
   VideoIcon,
 } from '@radix-ui/react-icons';
@@ -55,6 +60,8 @@ export function Field({
     'Price reason',
     'Reason',
     'Notes',
+    'Member',
+    'Attendance type',
     'Event',
     'Location address',
     'Meeting link',
@@ -78,13 +85,20 @@ export function Field({
     </div>
   );
 }
-function useLookup<T extends { id: string }>(path: string, search: string) {
-  const [items, setItems] = useState<T[]>([]),
-    [next, setNext] = useState<string | null>(null),
-    [cursor, setCursor] = useState<{ key: string; value: string }>(),
-    [busy, setBusy] = useState(true),
-    [error, setError] = useState(''),
-    [retry, setRetry] = useState(0);
+function useLookup<T extends { id: string }>(
+  path: string,
+  search: string,
+  enabled = true,
+) {
+  const [result, setResult] = useState<{
+    key: string;
+    items: T[];
+    next: string | null;
+    error: string;
+    done: boolean;
+  }>({ key: '', items: [], next: null, error: '', done: false });
+  const [cursor, setCursor] = useState<{ key: string; value: string }>();
+  const [retry, setRetry] = useState(0);
   const [applied, setApplied] = useState(search);
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -93,42 +107,69 @@ function useLookup<T extends { id: string }>(path: string, search: string) {
     }, 200);
     return () => clearTimeout(timer);
   }, [search]);
-  const key = path + applied;
+  const key = enabled ? path + applied : '';
   const currentCursor = cursor?.key === key ? cursor.value : undefined;
   useEffect(() => {
+    if (!enabled) return;
     const abort = new AbortController();
-    setBusy(true);
-    setError('');
-    if (!currentCursor) {
-      setItems([]);
-      setNext(null);
-    }
+    const requestKey = key;
+    setResult((old) =>
+      currentCursor && old.key === requestKey
+        ? { ...old, error: '', done: false }
+        : { key: requestKey, items: [], next: null, error: '', done: false },
+    );
     void call<Page<T>>(
       `${path}${path.includes('?') ? '&' : '?'}limit=100&search=${encodeURIComponent(applied)}${currentCursor ? '&cursor=' + encodeURIComponent(currentCursor) : ''}`,
       { signal: abort.signal },
     )
       .then((data) => {
         if (!abort.signal.aborted) {
-          setItems((old) =>
-            currentCursor
-              ? [
-                  ...new Map(
-                    [...old, ...data.items].map((item) => [item.id, item]),
-                  ).values(),
-                ]
-              : data.items,
-          );
-          setNext(data.nextCursor);
+          setResult((old) => ({
+            key: requestKey,
+            items:
+              currentCursor && old.key === requestKey
+                ? [
+                    ...new Map(
+                      [...old.items, ...data.items].map((item) => [
+                        item.id,
+                        item,
+                      ]),
+                    ).values(),
+                  ]
+                : data.items,
+            next: data.nextCursor,
+            error: '',
+            done: true,
+          }));
         }
       })
       .catch((e) => {
-        if (!abort.signal.aborted) setError(messageOf(e));
-      })
-      .finally(() => {
-        if (!abort.signal.aborted) setBusy(false);
+        if (!abort.signal.aborted) {
+          setResult((old) => ({
+            key: requestKey,
+            items: old.key === requestKey ? old.items : [],
+            next: old.key === requestKey ? old.next : null,
+            error: messageOf(e),
+            done: true,
+          }));
+        }
       });
     return () => abort.abort();
-  }, [path, applied, currentCursor, retry]);
+  }, [enabled, path, applied, currentCursor, key, retry]);
+  if (!enabled) {
+    return {
+      items: [] as T[],
+      busy: false,
+      error: '',
+      more: undefined,
+      retry: () => setRetry((n) => n + 1),
+    };
+  }
+  const fresh = result.key === key;
+  const busy = !fresh || !result.done;
+  const items = fresh ? result.items : ([] as T[]);
+  const next = fresh ? result.next : null;
+  const error = fresh ? result.error : '';
   return {
     items,
     busy,
@@ -137,12 +178,62 @@ function useLookup<T extends { id: string }>(path: string, search: string) {
     retry: () => setRetry((n) => n + 1),
   };
 }
+export function ProgramTypePicker({
+  value,
+  onChange,
+  autoSelect,
+  disabled,
+}: {
+  value?: Category;
+  onChange: (category: Category | undefined) => void;
+  autoSelect?: boolean;
+  disabled?: boolean;
+}) {
+  const [search, setSearch] = useState('');
+  const q = useLookup<Category>('/admin/categories?active=true', search);
+  return (
+    <Field
+      label="Program Type"
+      hint={value?.description || 'Choose an active program type.'}
+    >
+      <Select
+        aria-label="Program Type"
+        required
+        autoSelect={autoSelect}
+        disabled={disabled}
+        value={value?.id || ''}
+        searchValue={search}
+        onSearchChange={setSearch}
+        loading={q.busy}
+        onLoadMore={q.more}
+        onValueChange={(id) =>
+          onChange(id === value?.id ? value : q.items.find((c) => c.id === id))
+        }
+      >
+        <option value="">Select a program type</option>
+        {value && !q.items.some((c) => c.id === value.id) && (
+          <option value={value.id}>{value.name}</option>
+        )}
+        {q.items.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </Select>
+      {q.error && <Alert>{q.error}</Alert>}
+    </Field>
+  );
+}
 export function ProgramPicker({
+  categoryId,
+  requireCategory = false,
   value,
   onChange,
   autoSelect,
   enrolledPlanIds,
 }: {
+  categoryId?: string;
+  requireCategory?: boolean;
   value?: Plan;
   onChange: (plan: Plan | undefined) => void;
   autoSelect?: boolean;
@@ -150,16 +241,32 @@ export function ProgramPicker({
 }) {
   const t = useText();
   const [search, setSearch] = useState('');
+  useEffect(() => {
+    setSearch('');
+  }, [categoryId]);
+  const enabled = !requireCategory || Boolean(categoryId);
   const q = useLookup<Plan>(
-    '/admin/programs?archived=false&status=Active&configured=true',
+    '/admin/programs?archived=false&status=Active&configured=true' +
+      (categoryId ? '&categoryId=' + encodeURIComponent(categoryId) : ''),
     search,
+    enabled,
   );
   return (
-    <Field label="Program" hint="Active programs only.">
+    <Field
+      label="Program"
+      hint={
+        requireCategory
+          ? categoryId
+            ? 'Filtered by the chosen program type.'
+            : 'Select a program type first.'
+          : 'Active programs only.'
+      }
+    >
       <Select
         aria-label="Program"
         required
         autoSelect={autoSelect}
+        disabled={!enabled}
         value={value?.id || ''}
         searchValue={search}
         onSearchChange={setSearch}
@@ -169,7 +276,9 @@ export function ProgramPicker({
           onChange(id === value?.id ? value : q.items.find((p) => p.id === id))
         }
       >
-        <option value="">Select a program</option>
+        <option value="">
+          {enabled ? t('Select a program') : t('Select a program type first')}
+        </option>
         {value && !q.items.some((p) => p.id === value.id) && (
           <option
             value={value.id}
@@ -579,10 +688,91 @@ const today = () =>
     month: '2-digit',
     day: '2-digit',
   }).format(new Date());
+function addDays(iso: string, offset: number): string {
+  const dt = new Date(`${iso}T00:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() + offset);
+  return dt.toISOString().slice(0, 10);
+}
 type DateEntry = { date: string; address?: string; time?: string };
 function scheduledDays(plan?: Plan) {
   if (!plan?.eligibleCount) return 0;
   return plan.slotUnit === 'hour' ? 1 : plan.eligibleCount;
+}
+function ConfirmDialog({
+  title,
+  message,
+  confirmLabel = 'Clear & continue',
+  cancelLabel = 'Cancel',
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const t = useText();
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descId = useId();
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    node.showModal();
+    return () => {
+      if (node.open) node.close();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="c-dialog fl-confirm-dialog"
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onCancel();
+      }}
+      onClick={(event) => {
+        if (event.target === ref.current) onCancel();
+      }}
+    >
+      <div className="fl-confirm-body">
+        <div className="fl-confirm-top">
+          <span className="fl-confirm-icon" aria-hidden="true">
+            <ExclamationTriangleIcon />
+          </span>
+          <div className="fl-confirm-copy">
+            <h2 id={titleId}>{t(title)}</h2>
+            <p id={descId}>{t(message)}</p>
+          </div>
+          <button
+            type="button"
+            className="c-icon-button fl-confirm-close"
+            aria-label={t('Close')}
+            onClick={onCancel}
+          >
+            <Cross2Icon />
+          </button>
+        </div>
+      </div>
+      <div className="fl-confirm-actions">
+        <button type="button" className="c-button secondary" onClick={onCancel}>
+          {t(cancelLabel)}
+        </button>
+        <button
+          type="button"
+          className="c-button primary"
+          autoFocus
+          onClick={onConfirm}
+        >
+          {t(confirmLabel)}
+        </button>
+      </div>
+    </dialog>
+  );
 }
 export function TrainingDialog({
   onClose,
@@ -590,14 +780,21 @@ export function TrainingDialog({
   onAuthError,
 }: CatalogProps & { onClose: () => void; onDone: (message: string) => void }) {
   const t = useText();
-  const [plan, setPlan] = useState<Plan>(),
+  const [category, setCategory] = useState<Category>(),
+    [plan, setPlan] = useState<Plan>(),
     [staff, setStaff] = useState<string[]>([]),
     [dates, setDates] = useState<DateEntry[]>([]),
     [location, setLocation] = useState(''),
     [time, setTime] = useState(''),
     [price, setPrice] = useState(''),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [confirmState, setConfirmState] = useState<{
+      title: string;
+      message: string;
+      confirmLabel: string;
+      onConfirm: () => void;
+    }>();
   const types = useAttendanceTypes();
   const availableRates = ratesFor(plan).filter((rate) =>
     types.items.some((type) => type.id === rate.typeId && type.active),
@@ -605,16 +802,36 @@ export function TrainingDialog({
   const [eventType, setEventType] = useState('');
   const chosenType = types.items.find((type) => type.id === eventType);
   const offline = chosenType?.locationKind === 'venue';
-  const canReset = () =>
-    !(
-      dates.some((d) => d.date || d.address || d.time) ||
-      staff.length ||
-      location ||
-      time
-    ) ||
-    window.confirm(
-      'Changing the program will clear dates, address/time overrides and assigned admins. Continue?',
-    );
+  const hasDirtyDetails =
+    dates.some((d) => d.date || d.address || d.time) ||
+    staff.length > 0 ||
+    location.trim() !== '' ||
+    time !== '';
+  function runWithResetConfirm(
+    action: () => void,
+    kind: 'category' | 'program' | 'reuse',
+  ) {
+    if (!hasDirtyDetails) {
+      action();
+      return;
+    }
+    setConfirmState({
+      title:
+        kind === 'category'
+          ? 'Change program type?'
+          : kind === 'reuse'
+            ? 'Replace current settings?'
+            : 'Change program?',
+      message:
+        kind === 'category'
+          ? 'Changing the program type will clear the selected program, dates, time/address overrides, and assigned event admins.'
+          : kind === 'reuse'
+            ? 'Loading the last event settings will replace your current program, dates, overrides, and assigned event admins.'
+            : 'Changing the program will clear entered dates, time/address overrides, and assigned event admins.',
+      confirmLabel: kind === 'reuse' ? 'Replace settings' : 'Clear & continue',
+      onConfirm: action,
+    });
+  }
   function reset(p?: Plan) {
     setPlan(p);
     setDates(Array.from({ length: scheduledDays(p) }, () => ({ date: '' })));
@@ -629,9 +846,9 @@ export function TrainingDialog({
     setError('');
   }
   const [reusing, setReusing] = useState(false);
-  async function reuseLastEvent() {
+  async function performReuseLastEvent() {
     const previous = createDefaults.event;
-    if (!previous || !canReset()) return;
+    if (!previous) return;
     setReusing(true);
     setError('');
     try {
@@ -652,6 +869,7 @@ export function TrainingDialog({
         throw new Error(
           'The previous program or attendance type is no longer available.',
         );
+      setCategory(current.category || undefined);
       reset(current);
       setEventType(rate.typeId);
       setPrice(rate.price);
@@ -668,6 +886,10 @@ export function TrainingDialog({
       setReusing(false);
     }
   }
+  function reuseLastEvent() {
+    if (!createDefaults.event) return;
+    runWithResetConfirm(() => void performReuseLastEvent(), 'reuse');
+  }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (reusing || !plan) return;
@@ -675,7 +897,8 @@ export function TrainingDialog({
     setError('');
     const f = new FormData(e.currentTarget);
     try {
-      if (!staff.length) throw new Error('Select at least one assigned admin.');
+      if (!staff.length)
+        throw new Error('Select at least one assigned event admin.');
       if (
         dates.length !== scheduledDays(plan) ||
         new Set(dates.map((d) => d.date)).size !== dates.length
@@ -683,6 +906,9 @@ export function TrainingDialog({
         throw new Error('Choose distinct dates.');
       await createTrainingEvent({
         name: String(f.get('name')).trim(),
+        ...(category?.id || plan.categoryId
+          ? { categoryId: category?.id || plan.categoryId || undefined }
+          : {}),
         planId: plan.id,
         planVersion: plan.version,
         eventType,
@@ -714,44 +940,79 @@ export function TrainingDialog({
       setBusy(false);
     }
   }
+  const canFillConsecutive =
+    Boolean(plan) &&
+    plan!.slotUnit !== 'hour' &&
+    dates.length > 1 &&
+    Boolean(dates[0]?.date) &&
+    dates.slice(1).some((d) => !d.date);
+  function fillConsecutiveDates() {
+    const first = dates[0]?.date;
+    if (!first) return;
+    setDates((old) => {
+      const used = new Set(old.map((row) => row.date).filter(Boolean));
+      let cursor = first;
+      return old.map((row, idx) => {
+        if (idx === 0 || row.date) {
+          if (row.date) cursor = row.date;
+          return row;
+        }
+        let candidate = addDays(cursor, 1);
+        while (used.has(candidate)) candidate = addDays(candidate, 1);
+        used.add(candidate);
+        cursor = candidate;
+        return { ...row, date: candidate };
+      });
+    });
+  }
   return (
-    <Dialog title={t('Create training event')} onClose={onClose} busy={busy}>
-      <form className="c-form fl-form" onSubmit={submit}>
-        {createDefaults.event && (
-          <button
-            type="button"
-            className="c-button secondary small"
-            disabled={busy || reusing || types.busy}
-            onClick={() => void reuseLastEvent()}
-          >
-            <BusyLabel busy={reusing} active="Loading last event…">
-              {t('Use last event settings')}
-            </BusyLabel>
-          </button>
-        )}
-        <Field label="Event name">
-          <input
-            name="name"
-            required
-            minLength={3}
-            maxLength={100}
-            autoFocus
-            placeholder={t('e.g. Yoga Foundations — Batch A')}
+    <>
+      <Dialog title={t('Create training event')} onClose={onClose} busy={busy}>
+        <form className="c-form fl-form" onSubmit={submit}>
+          {createDefaults.event && (
+            <button
+              type="button"
+              className="c-button secondary small"
+              disabled={busy || reusing || types.busy}
+              onClick={reuseLastEvent}
+            >
+              <BusyLabel busy={reusing} active="Loading last event…">
+                {t('Use last event settings')}
+              </BusyLabel>
+            </button>
+          )}
+          <Field label="Event name">
+            <input
+              name="name"
+              required
+              minLength={3}
+              maxLength={100}
+              autoFocus
+              placeholder={t('e.g. Yoga Foundations — Batch A')}
+            />
+          </Field>
+          <ProgramTypePicker
+            autoSelect
+            value={category}
+            onChange={(nextCategory) => {
+              if (nextCategory?.id === category?.id) return;
+              runWithResetConfirm(() => {
+                setCategory(nextCategory);
+                reset(undefined);
+              }, 'category');
+            }}
           />
-        </Field>
-        <ProgramPicker
-          autoSelect
-          value={plan}
-          onChange={(p) => {
-            if (p?.id === plan?.id) return;
-            if (canReset()) reset(p);
-          }}
-        />
-        {plan && (
-          <>
-            <Field label="Program Type">
-              <input readOnly value={plan.category?.name || plan.programType} />
-            </Field>
+          <ProgramPicker
+            requireCategory
+            categoryId={category?.id}
+            autoSelect
+            value={plan}
+            onChange={(p) => {
+              if (p?.id === plan?.id) return;
+              runWithResetConfirm(() => reset(p), 'program');
+            }}
+          />
+          {plan && (
             <Field label="Attendance type">
               <Select
                 required
@@ -779,231 +1040,321 @@ export function TrainingDialog({
               </Select>
               {types.error && <Alert>{types.error}</Alert>}
             </Field>
-          </>
-        )}
-        <div className="fl-grid">
-          <Field label="Price" hint="Prefilled from program — editable.">
-            <input
-              type="number"
-              required
-              min={0}
-              step="0.01"
-              max="999999999999.99"
-              placeholder={t('Prefilled from program')}
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-            />
-          </Field>
-          <Field label="Event time" hint="Myanmar time (Asia/Yangon).">
-            <TimePicker
-              aria-label={t('Event time')}
-              required
-              value={time}
-              onChange={setTime}
-            />
-          </Field>
-        </div>
-        {plan && (
-          <Field
-            label={offline ? 'Location address' : 'Meeting link'}
-            hint={
-              offline
-                ? 'Shown and required when Attendance Type is Offline.'
-                : 'Shown and required for Online or Zoom events.'
-            }
-          >
-            <input
-              required
-              type={offline ? 'text' : 'url'}
-              pattern={offline ? undefined : 'https?://.*'}
-              maxLength={offline ? 300 : 2000}
-              placeholder={
-                offline ? t('Building, street, city') : 'https://zoom.us/j/…'
-              }
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-            />
-          </Field>
-        )}
-        <Field label="Status">
-          <Select
-            aria-label="Event status"
-            name="status"
-            required
-            defaultValue="Scheduled"
-          >
-            {['Scheduled', 'Open', 'Closed'].map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <StaffPicker
-          ids={staff}
-          onChange={setStaff}
-          onAuthError={onAuthError}
-        />
-        <p className="c-help">
-          {t(
-            'At least one admin must be assigned; only assigned admins can scan and check in this event.',
           )}
-        </p>
-        <fieldset className="fl-dates-section">
-          <legend className="fl-sr-only">{t('Event schedule')}</legend>
-          <div className="fl-rates-header">
-            <div className="fl-rates-title-group">
-              <div className="fl-rates-title-row">
-                <span className="fl-label">
-                  {t(
-                    plan?.slotUnit === 'hour'
-                      ? 'Session schedule'
-                      : 'Event dates',
-                  )}
-                  <span className="fl-required" aria-hidden="true">
-                    {' '}
-                    *
-                  </span>
-                </span>
-                {plan && (
-                  <span
-                    className={`fl-rates-count${dates.filter((d) => d.date).length === 0 ? ' is-empty' : ''}`}
-                  >
-                    {dates.filter((d) => d.date).length} / {dates.length}{' '}
-                    {t('scheduled')}
-                  </span>
-                )}
-              </div>
-              <p className="c-help">
-                {plan?.slotUnit === 'hour'
-                  ? t('Schedule one session lasting {hours} hours.').replace(
-                      '{hours}',
-                      String(plan.eligibleCount),
-                    )
-                  : t(
-                      'Schedule one date per day slot. Each date defaults to the event address and time.',
-                    )}
-              </p>
-            </div>
+          <div className="fl-grid">
+            <Field label="Price" hint="Prefilled from program — editable.">
+              <input
+                type="number"
+                required
+                min={0}
+                step="0.01"
+                max="999999999999.99"
+                placeholder={t('Prefilled from program')}
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+              />
+            </Field>
+            <Field label="Event time" hint="Myanmar time (Asia/Yangon).">
+              <TimePicker
+                aria-label={t('Event time')}
+                required
+                value={time}
+                onChange={setTime}
+              />
+            </Field>
           </div>
-
-          {plan ? (
-            <div className="fl-slot-list">
-              {dates.map((d, i) => {
-                const isDuplicate =
-                  Boolean(d.date) &&
-                  dates.filter((other) => other.date === d.date).length > 1;
-                return (
-                  <div
-                    className={`fl-slot-card${d.date ? ' is-filled' : ''}${isDuplicate ? ' is-duplicate' : ''}`}
-                    key={i}
-                  >
-                    <div className="fl-slot-head">
-                      <span className="fl-slot-badge">
-                        <CalendarIcon aria-hidden="true" />
-                        {t('Date')} {i + 1}
-                      </span>
-                      {isDuplicate ? (
-                        <span className="fl-slot-pill is-warn">
-                          {t('Duplicate date')}
-                        </span>
-                      ) : d.date ? (
-                        <span className="fl-slot-pill is-ready">
-                          {new Intl.DateTimeFormat('en-GB', {
-                            weekday: 'short',
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                            timeZone: 'UTC',
-                          }).format(new Date(d.date + 'T00:00:00Z'))}
-                        </span>
-                      ) : (
-                        <span className="fl-slot-pill">{t('Not set')}</span>
-                      )}
-                    </div>
-                    <div className="fl-grid">
-                      <Field label="Date">
-                        <DatePicker
-                          aria-label={`Date ${i + 1}`}
-                          required
-                          min={today()}
-                          value={d.date}
-                          onChange={(nextDate) =>
-                            setDates((old) =>
-                              old.map((row, j) =>
-                                i === j ? { ...row, date: nextDate } : row,
-                              ),
-                            )
-                          }
-                        />
-                      </Field>
-                      <Field label="Time">
-                        <TimePicker
-                          aria-label={`Time ${i + 1}`}
-                          required
-                          value={d.time ?? time}
-                          onChange={(nextTime) =>
-                            setDates((old) =>
-                              old.map((row, j) =>
-                                i === j ? { ...row, time: nextTime } : row,
-                              ),
-                            )
-                          }
-                        />
-                      </Field>
-                    </div>
-                    <Field label={offline ? 'Address' : 'Meeting link'}>
-                      <input
-                        aria-label={`Address ${i + 1}`}
-                        required
-                        type={offline ? 'text' : 'url'}
-                        pattern={offline ? undefined : 'https?://.*'}
-                        maxLength={2000}
-                        value={d.address ?? location}
-                        onChange={(e) =>
-                          setDates((old) =>
-                            old.map((row, j) =>
-                              i === j
-                                ? { ...row, address: e.target.value }
-                                : row,
-                            ),
-                          )
-                        }
-                      />
-                    </Field>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="fl-rates-empty">
-              {t('Select a program to enter dates.')}
-            </div>
+          {plan && (
+            <Field
+              label={offline ? 'Location address' : 'Meeting link'}
+              hint={
+                offline
+                  ? 'Shown and required when Attendance Type is Offline.'
+                  : 'Shown and required for Online or Zoom events.'
+              }
+            >
+              <input
+                required
+                type={offline ? 'text' : 'url'}
+                pattern={offline ? undefined : 'https?://.*'}
+                maxLength={offline ? 300 : 2000}
+                placeholder={
+                  offline ? t('Building, street, city') : 'https://zoom.us/j/…'
+                }
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+              />
+            </Field>
           )}
-        </fieldset>
-        <Field
-          label="Reason"
-          hint="Stored in Change History and mirrored to the Audit Log."
-        >
-          <textarea
-            name="reason"
-            required
-            maxLength={500}
-            rows={2}
-            placeholder={t(
-              'Explain why this record is being created or changed.',
-            )}
+          <Field label="Status">
+            <Select
+              aria-label="Event status"
+              name="status"
+              required
+              defaultValue="Scheduled"
+            >
+              {['Scheduled', 'Open', 'Closed'].map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <StaffPicker
+            label="Assign Event Admin"
+            ids={staff}
+            onChange={setStaff}
+            onAuthError={onAuthError}
           />
-        </Field>
-        {error && <Alert>{error}</Alert>}
-        <FormActions
-          busy={busy}
-          onClose={onClose}
-          label="Create training event"
-          disabled={reusing || !plan || !eventType}
+          <p className="c-help">
+            {t(
+              'At least one event admin must be assigned; only assigned event admins can scan and check in this event.',
+            )}
+          </p>
+          <fieldset className="fl-dates-section">
+            <legend className="fl-sr-only">{t('Event schedule')}</legend>
+            <div className="fl-rates-header">
+              <div className="fl-rates-title-group">
+                <div className="fl-rates-title-row">
+                  <span className="fl-label">
+                    {t(
+                      plan?.slotUnit === 'hour'
+                        ? 'Session schedule'
+                        : 'Event dates',
+                    )}
+                    <span className="fl-required" aria-hidden="true">
+                      {' '}
+                      *
+                    </span>
+                  </span>
+                  {plan && (
+                    <span
+                      className={`fl-rates-count${dates.filter((d) => d.date).length === 0 ? ' is-empty' : ''}`}
+                    >
+                      {dates.filter((d) => d.date).length} / {dates.length}{' '}
+                      {t('scheduled')}
+                    </span>
+                  )}
+                </div>
+                <p className="c-help">
+                  {plan?.slotUnit === 'hour'
+                    ? t('Schedule one session lasting {hours} hours.').replace(
+                        '{hours}',
+                        String(plan.eligibleCount),
+                      )
+                    : t(
+                        'Schedule one date per day slot. Each date defaults to the event address and time.',
+                      )}
+                </p>
+              </div>
+              {canFillConsecutive && (
+                <button
+                  type="button"
+                  className="fl-rates-apply"
+                  onClick={fillConsecutiveDates}
+                >
+                  <CalendarIcon aria-hidden="true" />
+                  {t('Fill consecutive days')}
+                </button>
+              )}
+            </div>
+
+            {plan ? (
+              <div className="fl-slot-list">
+                {dates.map((d, i) => {
+                  const isDuplicate =
+                    Boolean(d.date) &&
+                    dates.filter((other) => other.date === d.date).length > 1;
+                  const hasCustomOverride =
+                    d.time !== undefined || d.address !== undefined;
+                  const LocationIcon = offline
+                    ? SewingPinIcon
+                    : chosenType?.name.toLowerCase().includes('zoom')
+                      ? VideoIcon
+                      : GlobeIcon;
+                  return (
+                    <div
+                      className={`fl-slot-card${d.date && !isDuplicate ? ' is-filled' : ''}${isDuplicate ? ' is-duplicate' : ''}`}
+                      key={i}
+                    >
+                      <div className="fl-slot-head">
+                        <span className="fl-slot-badge">
+                          <span
+                            className={`fl-slot-num${d.date && !isDuplicate ? ' is-ready' : ''}${isDuplicate ? ' is-warn' : ''}`}
+                            aria-hidden="true"
+                          >
+                            {d.date && !isDuplicate ? <CheckIcon /> : i + 1}
+                          </span>
+                          <span className="fl-slot-title">
+                            {t(plan.slotUnit === 'hour' ? 'Session' : 'Day')}{' '}
+                            {i + 1}
+                          </span>
+                        </span>
+                        <div className="fl-slot-head-meta">
+                          {hasCustomOverride && (
+                            <button
+                              type="button"
+                              className="fl-slot-reset"
+                              title={t(
+                                'Reset time and location to event default',
+                              )}
+                              onClick={() =>
+                                setDates((old) =>
+                                  old.map((row, j) =>
+                                    i === j
+                                      ? {
+                                          date: row.date,
+                                          time: undefined,
+                                          address: undefined,
+                                        }
+                                      : row,
+                                  ),
+                                )
+                              }
+                            >
+                              <ResetIcon aria-hidden="true" />
+                              {t('Use default')}
+                            </button>
+                          )}
+                          {isDuplicate ? (
+                            <span className="fl-slot-pill is-warn">
+                              {t('Duplicate date')}
+                            </span>
+                          ) : d.date ? (
+                            <span className="fl-slot-pill is-ready">
+                              {new Intl.DateTimeFormat('en-GB', {
+                                weekday: 'short',
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                                timeZone: 'UTC',
+                              }).format(new Date(d.date + 'T00:00:00Z'))}
+                            </span>
+                          ) : (
+                            <span className="fl-slot-pill">{t('Not set')}</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="fl-slot-body">
+                        <div className="fl-grid">
+                          <Field label="Date">
+                            <DatePicker
+                              aria-label={`Date ${i + 1}`}
+                              required
+                              min={today()}
+                              value={d.date}
+                              onChange={(nextDate) =>
+                                setDates((old) =>
+                                  old.map((row, j) =>
+                                    i === j ? { ...row, date: nextDate } : row,
+                                  ),
+                                )
+                              }
+                            />
+                          </Field>
+                          <Field label="Time">
+                            <TimePicker
+                              aria-label={`Time ${i + 1}`}
+                              required
+                              value={d.time ?? time}
+                              onChange={(nextTime) =>
+                                setDates((old) =>
+                                  old.map((row, j) =>
+                                    i === j ? { ...row, time: nextTime } : row,
+                                  ),
+                                )
+                              }
+                            />
+                          </Field>
+                        </div>
+                        <Field label={offline ? 'Address' : 'Meeting link'}>
+                          <div className="fl-slot-input-wrap">
+                            <span
+                              className="fl-slot-input-icon"
+                              aria-hidden="true"
+                            >
+                              <LocationIcon />
+                            </span>
+                            <input
+                              aria-label={`Address ${i + 1}`}
+                              required
+                              type={offline ? 'text' : 'url'}
+                              pattern={offline ? undefined : 'https?://.*'}
+                              maxLength={2000}
+                              placeholder={
+                                offline
+                                  ? t('Building, street, city')
+                                  : 'https://zoom.us/j/…'
+                              }
+                              value={d.address ?? location}
+                              onChange={(e) =>
+                                setDates((old) =>
+                                  old.map((row, j) =>
+                                    i === j
+                                      ? { ...row, address: e.target.value }
+                                      : row,
+                                  ),
+                                )
+                              }
+                            />
+                            {d.address === undefined &&
+                              location.trim() !== '' && (
+                                <span className="fl-slot-default-tag">
+                                  {t('Default')}
+                                </span>
+                              )}
+                          </div>
+                        </Field>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="fl-slot-empty">
+                <span className="fl-slot-empty-icon" aria-hidden="true">
+                  <CalendarIcon />
+                </span>
+                <p>{t('Select a program to enter dates.')}</p>
+              </div>
+            )}
+          </fieldset>
+          <Field
+            label="Reason"
+            hint="Stored in Change History and mirrored to the Audit Log."
+          >
+            <textarea
+              name="reason"
+              required
+              maxLength={500}
+              rows={2}
+              placeholder={t(
+                'Explain why this record is being created or changed.',
+              )}
+            />
+          </Field>
+          {error && <Alert>{error}</Alert>}
+          <FormActions
+            busy={busy}
+            onClose={onClose}
+            label="Create training event"
+            disabled={reusing || !plan || !eventType}
+          />
+        </form>
+      </Dialog>
+      {confirmState && (
+        <ConfirmDialog
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmLabel={confirmState.confirmLabel}
+          onCancel={() => setConfirmState(undefined)}
+          onConfirm={() => {
+            const action = confirmState.onConfirm;
+            setConfirmState(undefined);
+            action();
+          }}
         />
-      </form>
-    </Dialog>
+      )}
+    </>
   );
 }
 export function FormActions({
@@ -1054,6 +1405,9 @@ export function EnrollmentDialog({
 
   const [memberId, setMemberId] = useState(item?.userId || ''),
     [memberSearch, setMemberSearch] = useState(''),
+    [category, setCategory] = useState<Category | undefined>(
+      item?.plan?.category || undefined,
+    ),
     [plan, setPlan] = useState<Plan | undefined>(item?.plan),
     [event, setEvent] = useState<TrainingEvent>(),
     [eventSearch, setEventSearch] = useState(''),
@@ -1135,11 +1489,12 @@ export function EnrollmentDialog({
   );
   const events = useLookup<TrainingEvent>(
     '/admin/training-events?planId=' +
-      encodeURIComponent(plan?.id || '__none__') +
+      encodeURIComponent(plan?.id || '') +
       (attendanceType
         ? '&eventType=' + encodeURIComponent(attendanceType)
         : ''),
     eventSearch,
+    Boolean(plan?.id) && (Boolean(item) || Boolean(attendanceType)),
   );
   function resetEvent() {
     setEvent(undefined);
@@ -1156,8 +1511,12 @@ export function EnrollmentDialog({
     setSelected([]);
     setDateMode('all');
     setPrice(chosen?.price || '');
-    setStart(today());
-    setEnd('');
+    const occurrenceDates = (chosen?.occurrences ?? [])
+      .map((o) => o.meetupDate.slice(0, 10))
+      .filter(Boolean)
+      .sort();
+    setStart(occurrenceDates[0] ?? today());
+    setEnd(occurrenceDates[occurrenceDates.length - 1] ?? '');
   }
   async function reuseLastEnrollment() {
     const previous = createDefaults.enrollment;
@@ -1200,6 +1559,7 @@ export function EnrollmentDialog({
       } while (!chosen && cursor);
       if (!chosen || chosen.status === 'Closed')
         throw new Error('The previous training event is no longer available.');
+      setCategory(current.category || undefined);
       setPlan(current);
       setAttendanceType(previous.eventType);
       setEventSearch('');
@@ -1344,7 +1704,20 @@ export function EnrollmentDialog({
               {members.error && <Alert>{members.error}</Alert>}
             </Field>
             {membershipHistoryError && <Alert>{membershipHistoryError}</Alert>}
+            <ProgramTypePicker
+              autoSelect
+              value={category}
+              onChange={(nextCategory) => {
+                if (nextCategory?.id === category?.id) return;
+                setCategory(nextCategory);
+                setPlan(undefined);
+                setAttendanceType('');
+                resetEvent();
+              }}
+            />
             <ProgramPicker
+              requireCategory
+              categoryId={category?.id}
               enrolledPlanIds={
                 history?.memberId === memberId ? history.planIds : undefined
               }
@@ -1458,6 +1831,23 @@ export function EnrollmentDialog({
                   )}
                 </p>
               </div>
+              {dateMode === 'custom' && event.occurrences.length > 1 && (
+                <button
+                  type="button"
+                  className="fl-rates-apply"
+                  onClick={() =>
+                    setSelected(
+                      selected.length === event.occurrences.length
+                        ? []
+                        : event.occurrences.map((o) => o.id),
+                    )
+                  }
+                >
+                  {selected.length === event.occurrences.length
+                    ? t('Clear selection')
+                    : t('Select all')}
+                </button>
+              )}
             </div>
 
             <div className="fl-segmented" role="radiogroup">
@@ -1541,10 +1931,22 @@ export function EnrollmentDialog({
                             t('Time not set')}
                         </span>
                       </strong>
-                      <small>
-                        {o.occurrenceAddress ||
-                          event.venue ||
-                          event.meetingLink}
+                      <small className="fl-date-location">
+                        {/^https?:\/\//.test(
+                          o.occurrenceAddress ||
+                            event.venue ||
+                            event.meetingLink ||
+                            '',
+                        ) ? (
+                          <GlobeIcon aria-hidden="true" />
+                        ) : (
+                          <SewingPinIcon aria-hidden="true" />
+                        )}
+                        <span>
+                          {o.occurrenceAddress ||
+                            event.venue ||
+                            event.meetingLink}
+                        </span>
                       </small>
                     </span>
                     <span
@@ -1565,7 +1967,10 @@ export function EnrollmentDialog({
           </fieldset>
         )}
         <div className="fl-grid">
-          <Field label="Validity start" hint="Defaults to today.">
+          <Field
+            label="Validity start"
+            hint="Auto-filled from the event start date — editable."
+          >
             <DatePicker
               aria-label={t('Validity start')}
               required
@@ -1578,7 +1983,7 @@ export function EnrollmentDialog({
           </Field>
           <Field
             label="Validity end"
-            hint="Must be on or after the start date."
+            hint="Auto-filled from the event end date — editable."
           >
             <DatePicker
               aria-label={t('Validity end')}

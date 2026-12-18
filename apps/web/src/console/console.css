@@ -2947,7 +2947,7 @@ html[lang='my'] .c-table {
 }
 
 .c-datepicker-popover {
-  width: 292px;
+  width: 304px;
   padding: 14px;
   border-radius: 14px;
   border: 1px solid var(--c-line);
@@ -2994,30 +2994,109 @@ html[lang='my'] .c-table {
 .c-datepicker-ym {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex: 1 1 auto;
   justify-content: center;
+  min-width: 0;
 }
 
-.c-datepicker-ym select {
+.c-datepicker-ym-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--c-bg);
   color: var(--c-ink);
   font-size: 13px;
-  font-weight: 600;
-  padding: 4px 8px;
+  font-weight: 650;
+  padding: 4px 8px 4px 10px;
   min-height: 30px;
-  cursor: pointer;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
-.c-datepicker-ym select:hover {
+.c-datepicker-ym-btn svg {
+  width: 13px;
+  height: 13px;
+  color: var(--c-muted);
+  transition:
+    transform 0.16s ease,
+    color 0.15s ease;
+}
+
+.c-datepicker-ym-btn:hover {
+  background: #edf1f7;
   border-color: var(--c-line);
 }
 
-.c-datepicker-ym select:focus-visible {
+.c-datepicker-ym-btn.is-active {
+  background: var(--c-soft);
+  border-color: rgba(237, 118, 29, 0.45);
+  color: var(--c-orange-dark);
+}
+
+.c-datepicker-ym-btn.is-active svg {
+  color: var(--c-orange);
+  transform: rotate(180deg);
+}
+
+.c-datepicker-subgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  min-height: 219px;
+  align-content: center;
+  padding: 4px 0;
+}
+
+.c-datepicker-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: var(--c-ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.c-datepicker-cell:hover:not(:disabled):not(.is-selected) {
+  background: var(--c-soft);
+  border-color: rgba(237, 118, 29, 0.35);
+  color: var(--c-orange-dark);
+}
+
+.c-datepicker-cell.is-today:not(.is-selected) {
+  color: var(--c-orange-dark);
+  border-color: rgba(237, 118, 29, 0.5);
+  background: #fff9f3;
+}
+
+.c-datepicker-cell.is-selected {
+  background: var(--c-orange);
   border-color: var(--c-orange);
-  outline: none;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(237, 118, 29, 0.32);
+}
+
+.c-datepicker-cell:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
 }
 
 .c-datepicker-weekdays {

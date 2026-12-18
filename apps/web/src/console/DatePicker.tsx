@@ -9,6 +9,7 @@ import {
 import { createPortal } from 'react-dom';
 import {
   CalendarIcon,
+  ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   Cross2Icon,
@@ -29,6 +30,20 @@ const MONTHS = [
   'October',
   'November',
   'December',
+];
+const MONTHS_SHORT = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 function yangonToday(): string {
@@ -109,6 +124,10 @@ export function DatePicker({
     parseIso(currentValue) || parseIso(min && min > today ? min : today)!;
   const [viewYear, setViewYear] = useState(initialParts.y);
   const [viewMonth, setViewMonth] = useState(initialParts.m);
+  const [panel, setPanel] = useState<'days' | 'months' | 'years'>('days');
+  const [yearPageStart, setYearPageStart] = useState(
+    Math.floor(initialParts.y / 12) * 12,
+  );
 
   const [pos, setPos] = useState({
     top: 0,
@@ -134,6 +153,8 @@ export function DatePicker({
       parseIso(today)!;
     setViewYear(base.y);
     setViewMonth(base.m);
+    setYearPageStart(Math.floor(base.y / 12) * 12);
+    setPanel('days');
     setOpen(true);
   }
 
@@ -142,7 +163,7 @@ export function DatePicker({
     const place = () => {
       const rect = anchorRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const popWidth = 292;
+      const popWidth = 304;
       const popHeight = 338;
       const viewport = window.visualViewport;
       const vTop = viewport?.offsetTop || 0;
@@ -183,8 +204,12 @@ export function DatePicker({
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        setOpen(false);
-        anchorRef.current?.focus({ preventScroll: true });
+        if (panel !== 'days') {
+          setPanel('days');
+        } else {
+          setOpen(false);
+          anchorRef.current?.focus({ preventScroll: true });
+        }
       }
     };
     document.addEventListener('pointerdown', onOutside);
@@ -193,7 +218,7 @@ export function DatePicker({
       document.removeEventListener('pointerdown', onOutside);
       window.removeEventListener('keydown', onKey, true);
     };
-  }, [open]);
+  }, [open, panel]);
 
   const calendarDays = useMemo(() => {
     const firstWeekday = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay();
@@ -212,21 +237,32 @@ export function DatePicker({
     });
   }, [viewYear, viewMonth, today, currentValue, min, max]);
 
-  const yearOptions = useMemo(() => {
-    const minY = parseIso(min)?.y ?? 1900;
-    const maxY = parseIso(max)?.y ?? 2100;
-    const low = Math.max(minY, Math.min(viewYear, parseIso(today)!.y) - 10);
-    const high = Math.min(maxY, Math.max(viewYear, parseIso(today)!.y) + 15);
-    const years: number[] = [];
-    for (let y = low; y <= high; y++) years.push(y);
-    if (!years.includes(viewYear)) years.push(viewYear);
-    return years.sort((a, b) => a - b);
-  }, [viewYear, min, max, today]);
+  const todayParts = useMemo(() => parseIso(today)!, [today]);
+  const minYear = parseIso(min)?.y ?? 1900;
+  const maxYear = parseIso(max)?.y ?? 2100;
+  const yearGrid = useMemo(
+    () => Array.from({ length: 12 }, (_, idx) => yearPageStart + idx),
+    [yearPageStart],
+  );
 
-  function stepMonth(delta: number) {
-    const dt = new Date(Date.UTC(viewYear, viewMonth + delta, 1));
-    setViewYear(dt.getUTCFullYear());
-    setViewMonth(dt.getUTCMonth());
+  function isMonthDisabled(year: number, month: number): boolean {
+    const first = toIso(year, month, 1);
+    const last = toIso(year, month + 1, 0);
+    if (min && last < min) return true;
+    if (max && first > max) return true;
+    return false;
+  }
+
+  function stepNav(delta: number) {
+    if (panel === 'days') {
+      const dt = new Date(Date.UTC(viewYear, viewMonth + delta, 1));
+      setViewYear(dt.getUTCFullYear());
+      setViewMonth(dt.getUTCMonth());
+    } else if (panel === 'months') {
+      setViewYear((y) => Math.max(minYear, Math.min(maxYear, y + delta)));
+    } else {
+      setYearPageStart((start) => start + delta * 12);
+    }
   }
 
   function clearValue(e: MouseEvent) {
@@ -296,75 +332,171 @@ export function DatePicker({
                 type="button"
                 className="c-datepicker-nav"
                 aria-label={t('Previous month')}
-                onClick={() => stepMonth(-1)}
+                disabled={
+                  panel === 'years'
+                    ? yearPageStart <= minYear
+                    : panel === 'months'
+                      ? viewYear <= minYear
+                      : false
+                }
+                onClick={() => stepNav(-1)}
               >
                 <ChevronLeftIcon aria-hidden="true" />
               </button>
               <div className="c-datepicker-ym">
-                <select
+                <button
+                  type="button"
+                  className={`c-datepicker-ym-btn${panel === 'months' ? ' is-active' : ''}`}
                   aria-label={t('Month')}
-                  value={viewMonth}
-                  onChange={(e) => setViewMonth(Number(e.target.value))}
+                  aria-pressed={panel === 'months'}
+                  onClick={() =>
+                    setPanel((current) =>
+                      current === 'months' ? 'days' : 'months',
+                    )
+                  }
                 >
-                  {MONTHS.map((label, idx) => (
-                    <option key={label} value={idx}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <select
+                  <span>
+                    {panel === 'years'
+                      ? MONTHS_SHORT[viewMonth]
+                      : MONTHS[viewMonth]}
+                  </span>
+                  <ChevronDownIcon aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={`c-datepicker-ym-btn${panel === 'years' ? ' is-active' : ''}`}
                   aria-label={t('Year')}
-                  value={viewYear}
-                  onChange={(e) => setViewYear(Number(e.target.value))}
+                  aria-pressed={panel === 'years'}
+                  onClick={() => {
+                    setYearPageStart(Math.floor(viewYear / 12) * 12);
+                    setPanel((current) =>
+                      current === 'years' ? 'days' : 'years',
+                    );
+                  }}
                 >
-                  {yearOptions.map((y) => (
-                    <option key={y} value={y}>
-                      {y}
-                    </option>
-                  ))}
-                </select>
+                  <span>
+                    {panel === 'years'
+                      ? `${yearGrid[0]}–${yearGrid[yearGrid.length - 1]}`
+                      : viewYear}
+                  </span>
+                  <ChevronDownIcon aria-hidden="true" />
+                </button>
               </div>
               <button
                 type="button"
                 className="c-datepicker-nav"
                 aria-label={t('Next month')}
-                onClick={() => stepMonth(1)}
+                disabled={
+                  panel === 'years'
+                    ? yearPageStart + 11 >= maxYear
+                    : panel === 'months'
+                      ? viewYear >= maxYear
+                      : false
+                }
+                onClick={() => stepNav(1)}
               >
                 <ChevronRightIcon aria-hidden="true" />
               </button>
             </div>
 
-            <div className="c-datepicker-weekdays" aria-hidden="true">
-              {WEEKDAYS.map((day) => (
-                <span key={day}>{day}</span>
-              ))}
-            </div>
+            {panel === 'days' && (
+              <>
+                <div className="c-datepicker-weekdays" aria-hidden="true">
+                  {WEEKDAYS.map((day) => (
+                    <span key={day}>{day}</span>
+                  ))}
+                </div>
 
-            <div className="c-datepicker-grid">
-              {calendarDays.map((cell) => (
-                <button
-                  key={cell.iso}
-                  type="button"
-                  disabled={cell.disabled}
-                  className={[
-                    'c-datepicker-day',
-                    cell.outside && 'is-outside',
-                    cell.isToday && 'is-today',
-                    cell.isSelected && 'is-selected',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  aria-pressed={cell.isSelected}
-                  onClick={() => {
-                    commit(cell.iso);
-                    setOpen(false);
-                    anchorRef.current?.focus({ preventScroll: true });
-                  }}
-                >
-                  {cell.day}
-                </button>
-              ))}
-            </div>
+                <div className="c-datepicker-grid">
+                  {calendarDays.map((cell) => (
+                    <button
+                      key={cell.iso}
+                      type="button"
+                      disabled={cell.disabled}
+                      className={[
+                        'c-datepicker-day',
+                        cell.outside && 'is-outside',
+                        cell.isToday && 'is-today',
+                        cell.isSelected && 'is-selected',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      aria-pressed={cell.isSelected}
+                      onClick={() => {
+                        commit(cell.iso);
+                        setOpen(false);
+                        anchorRef.current?.focus({ preventScroll: true });
+                      }}
+                    >
+                      {cell.day}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {panel === 'months' && (
+              <div className="c-datepicker-subgrid" role="listbox">
+                {MONTHS_SHORT.map((shortLabel, idx) => {
+                  const selected = idx === viewMonth;
+                  const isCurrentMonth =
+                    viewYear === todayParts.y && idx === todayParts.m;
+                  const monthDisabled = isMonthDisabled(viewYear, idx);
+                  return (
+                    <button
+                      key={shortLabel}
+                      type="button"
+                      disabled={monthDisabled}
+                      className={[
+                        'c-datepicker-cell',
+                        isCurrentMonth && 'is-today',
+                        selected && 'is-selected',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      aria-selected={selected}
+                      onClick={() => {
+                        setViewMonth(idx);
+                        setPanel('days');
+                      }}
+                    >
+                      {shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {panel === 'years' && (
+              <div className="c-datepicker-subgrid" role="listbox">
+                {yearGrid.map((y) => {
+                  const selected = y === viewYear;
+                  const isCurrentYear = y === todayParts.y;
+                  const yearDisabled = y < minYear || y > maxYear;
+                  return (
+                    <button
+                      key={y}
+                      type="button"
+                      disabled={yearDisabled}
+                      className={[
+                        'c-datepicker-cell',
+                        isCurrentYear && 'is-today',
+                        selected && 'is-selected',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      aria-selected={selected}
+                      onClick={() => {
+                        setViewYear(y);
+                        setPanel('days');
+                      }}
+                    >
+                      {y}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="c-datepicker-footer">
               <button

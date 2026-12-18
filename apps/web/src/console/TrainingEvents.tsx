@@ -179,7 +179,7 @@ export function TrainingEvents({
                     </ul>
                   )}
                   <p>
-                    Assigned admins:{' '}
+                    {t('Assigned event admins')}:{' '}
                     {e.occurrences[0]?.assignments
                       .map((a) => a.user.name)
                       .join(', ') || '—'}
@@ -210,7 +210,7 @@ export function TrainingEvents({
                       }}
                     >
                       <PersonIcon />
-                      {t('Manage admins')}
+                      {t('Assign Event Admin')}
                     </button>
                     {canAudit && (
                       <button
@@ -265,7 +265,7 @@ export function TrainingEvents({
         <Dialog
           title={t(
             mode === 'admins'
-              ? 'Manage admins'
+              ? 'Assign Event Admin'
               : 'Change training event status',
           )}
           onClose={() => setAction(undefined)}
@@ -304,6 +304,7 @@ export function TrainingEvents({
           >
             {mode === 'admins' ? (
               <StaffPicker
+                label="Assign Event Admin"
                 ids={adminIds}
                 onChange={setAdminIds}
                 onAuthError={onAuthError}
@@ -330,7 +331,7 @@ export function TrainingEvents({
             <FormActions
               busy={busy}
               onClose={() => setAction(undefined)}
-              label={mode === 'admins' ? 'Save admins' : 'Save status'}
+              label={mode === 'admins' ? 'Save event admins' : 'Save status'}
             />
           </form>
         </Dialog>
