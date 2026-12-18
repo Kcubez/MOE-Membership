@@ -6,6 +6,9 @@ import type { TrainingInput } from './contracts.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { eventScope } from '../common/domain/event-access.js';
 const eventInclude = {
+  attendanceRates: {
+    include: { type: { select: { name: true, locationKind: true } } },
+  },
   attendanceMode: { select: { name: true } },
   plan: { include: { category: true } },
   occurrences: {
@@ -170,7 +173,9 @@ export class ProgramsService {
           ? {}
           : { occurrences: { some: eventScope(actor) } }),
         ...(q.planId ? { planId: q.planId } : {}),
-        ...(q.eventType ? { eventType: q.eventType } : {}),
+        ...(q.eventType
+          ? { attendanceRates: { some: { typeId: q.eventType } } }
+          : {}),
         ...(q.search
           ? { name: { contains: q.search, mode: 'insensitive' } }
           : {}),
@@ -247,50 +252,85 @@ export class ProgramsService {
           typeId: string;
           price: string;
         }[];
-        if (!input.eventType && rates.length > 1)
+        if (
+          input.attendanceRates &&
+          (input.price !== undefined || input.eventType)
+        )
+          conflict(
+            'INVALID_RATES',
+            'Use attendance rates without a separate event price or type.',
+          );
+        if (!input.attendanceRates && !input.eventType && rates.length > 1)
           conflict('ATTENDANCE_TYPE_REQUIRED', 'Choose an attendance type.');
-        const eventType = input.eventType ?? program.attendanceType!;
-        const rate = rates.find((option) => option.typeId === eventType);
-        const type = await tx.attendanceType.findUnique({
-          where: { id: eventType },
+        const primary = input.eventType ?? program.attendanceType!;
+        const selected = input.attendanceRates ?? [
+          {
+            typeId: primary,
+            price:
+              input.price ??
+              rates.find((r) => r.typeId === primary)?.price ??
+              program.price.toString(),
+          },
+        ];
+        const modes = await tx.attendanceType.findMany({
+          where: { active: true, id: { in: selected.map((r) => r.typeId) } },
         });
         if (
-          !type?.active ||
-          (rates.length ? !rate : eventType !== program.attendanceType)
+          modes.length !== selected.length ||
+          selected.some((r) =>
+            rates.length
+              ? !rates.some((p) => p.typeId === r.typeId)
+              : r.typeId !== program.attendanceType,
+          )
         )
           conflict(
             'ATTENDANCE_TYPE_UNAVAILABLE',
-            'Choose an active attendance type for this program.',
+            'Choose active attendance types offered by this program.',
           );
-        const offline = type.locationKind === 'venue';
+        const offline = modes.some((m) => m.locationKind === 'venue');
+        const online = modes.some((m) => m.locationKind === 'link');
         if (
-          offline
-            ? !input.venue || !!input.meetingLink
-            : !input.meetingLink || !!input.venue
+          offline !== !!input.venue ||
+          online !== !!input.meetingLink ||
+          input.dates.some(
+            (d) =>
+              (!online && d.meetingLink) ||
+              (!offline && d.address && !/^https?:\/\//.test(d.address)) ||
+              (offline && (d.address?.length ?? 0) > 300),
+          )
         )
           conflict(
             'INVALID_LOCATION',
-            'Provide the required location address or meeting link for this program.',
+            'Provide a venue for in-person attendance and a meeting link for remote attendance.',
           );
-        const baseAddress = offline ? input.venue! : input.meetingLink!;
-        if (
-          !offline &&
-          input.dates.some((d) => d.address && !/^https?:\/\//.test(d.address))
-        )
-          conflict(
-            'INVALID_LOCATION',
-            'Online date overrides must be HTTP(S) meeting links.',
-          );
+        const baseAddress = input.venue || input.meetingLink!;
+        function checkTime(start: string, end?: string) {
+          if (!end && !input.attendanceRates) return;
+          const expected =
+            String(
+              (Number(start.slice(0, 2)) + (durationHours ?? 0)) % 24,
+            ).padStart(2, '0') + start.slice(2);
+          if (!end || (durationHours ? end !== expected : end <= start))
+            conflict(
+              'INVALID_TIME',
+              'Check the end time against the start time and program duration.',
+            );
+        }
+        checkTime(input.eventTime, input.endTime);
+        for (const d of input.dates)
+          checkTime(d.time ?? input.eventTime, d.endTime ?? input.endTime);
         const event = await tx.trainingEvent.create({
           data: {
             name: input.name,
             planId: input.planId,
-            eventType,
-            price: input.price ?? rate?.price ?? program.price,
+            eventType: selected[0]!.typeId,
+            price: selected[0]!.price,
+            attendanceRates: { create: selected },
+            endTime: input.endTime,
             eventTime: input.eventTime,
             durationHours,
             venue: offline ? input.venue : null,
-            meetingLink: offline ? null : input.meetingLink,
+            meetingLink: online ? input.meetingLink : null,
             capacity: input.capacity,
             status: input.status,
             occurrences: {
@@ -299,6 +339,12 @@ export class ProgramsService {
                 planId: input.planId,
                 meetupDate: new Date(`${date.date}T00:00Z`),
                 occurrenceAddress: date.address || baseAddress,
+                occurrenceLink: online
+                  ? date.meetingLink ||
+                    (!offline && date.address) ||
+                    input.meetingLink
+                  : null,
+                occurrenceEndTime: date.endTime ?? input.endTime,
                 occurrenceTime: date.time || input.eventTime,
                 open: input.status === 'Open',
                 assignments: {

@@ -26,7 +26,16 @@ const include = {
   plan: { include: { category: true } },
   occurrences: {
     include: {
-      session: { select: { id: true, name: true, meetupDate: true } },
+      session: {
+        select: {
+          id: true,
+          name: true,
+          meetupDate: true,
+          occurrenceTime: true,
+          occurrenceEndTime: true,
+          trainingEvent: { select: { durationHours: true } },
+        },
+      },
     },
   },
 } as const;
@@ -58,6 +67,9 @@ function view(item: Item, internal = true) {
     attendanceDates: item.occurrences.map((o) => ({
       id: o.sessionId,
       name: o.session.name,
+      startTime: o.session.occurrenceTime,
+      endTime: o.session.occurrenceEndTime,
+      durationHours: o.session.trainingEvent?.durationHours ?? null,
       date: o.session.meetupDate.toISOString().slice(0, 10),
     })),
     startDate: item.startDate.toISOString().slice(0, 10),
@@ -85,6 +97,7 @@ function snapshot(item: Membership) {
     paymentReference: item.paymentReference,
     notes: item.notes,
     eventId: item.eventId,
+    attendanceType: item.attendanceType,
     paymentProofId: item.paymentProofId,
   };
 }
@@ -96,6 +109,7 @@ export type AssignInput = {
   startDate?: string;
   endDate?: string;
   eventId?: string;
+  attendanceType?: string;
   paymentProofId?: string;
   occurrenceIds?: string[];
   bonus?: boolean;
@@ -239,6 +253,7 @@ export class MembershipsService {
         let selected: { id: string; meetupDate: Date }[] = [];
         let eventId = input.eventId;
         let eventPrice = plan.price;
+        let attendanceType: string | null = null;
         let allowance = plan.eligibleCount;
         if (configured) {
           // Infer the parent only for existing clients explicitly sending occurrence IDs.
@@ -264,7 +279,9 @@ export class MembershipsService {
                 : { occurrences: { some: eventScope(admin) } }),
             },
             include: {
-              attendanceMode: { select: { active: true } },
+              attendanceRates: {
+                include: { type: { select: { active: true } } },
+              },
               occurrences: {
                 select: { id: true, meetupDate: true },
                 orderBy: { meetupDate: 'asc' },
@@ -286,16 +303,23 @@ export class MembershipsService {
               'Attendance allowance is defined by the event schedule.',
             );
           const rates = plan.attendanceRates as { typeId: string }[];
+          const chosen = input.attendanceType
+            ? event.attendanceRates.find(
+                (r) => r.typeId === input.attendanceType,
+              )
+            : event.attendanceRates.length === 1
+              ? event.attendanceRates[0]
+              : undefined;
           if (
-            !event.attendanceMode.active ||
-            (rates.length &&
-              !rates.some((rate) => rate.typeId === event.eventType))
+            !chosen?.type.active ||
+            (rates.length && !rates.some((r) => r.typeId === chosen.typeId))
           )
             conflict(
               'ATTENDANCE_TYPE_UNAVAILABLE',
-              'Choose an event with an active attendance type offered by the program.',
+              'Select an active attendance type offered by this event and program.',
             );
-          eventPrice = event.price;
+          attendanceType = chosen.typeId;
+          eventPrice = chosen.price;
           selected = ids.length
             ? event.occurrences.filter((o) => ids.includes(o.id))
             : event.occurrences;
@@ -407,6 +431,7 @@ export class MembershipsService {
             totalVisits: total,
             programTypeSnapshot: configured ? plan.programType : null,
             eventId: configured ? eventId : null,
+            attendanceType,
             bonus: input.bonus ?? false,
             pricePaid,
             paymentProofId: input.bonus ? null : input.paymentProofId,
@@ -447,6 +472,7 @@ export class MembershipsService {
       totalVisits?: number;
       requireConfigured?: boolean;
       eventId?: string;
+      attendanceType?: string;
       paymentProofId?: string;
       occurrenceIds?: string[];
       bonus?: boolean;

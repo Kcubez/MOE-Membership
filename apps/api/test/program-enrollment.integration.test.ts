@@ -849,6 +849,70 @@ test(
       ).body;
       assert.equal(customEvent.price, '250');
       assert.equal(customEvent.attendanceMode.name, customType.name);
+      const hybrid = {
+        ...multiEvent,
+        venue: 'Hall A',
+        endTime: '11:00',
+        attendanceRates: [
+          { typeId: 'Offline', price: '180' },
+          { typeId: customType.id, price: '270' },
+        ],
+        dates: [
+          {
+            date: day,
+            time: '12:00',
+            endTime: '13:30',
+            meetingLink: 'https://example.com/day1',
+          },
+          ...multiEvent.dates.slice(1),
+        ],
+      };
+      for (const invalid of [
+        { venue: undefined },
+        { meetingLink: undefined },
+        { endTime: '08:00' },
+      ]) {
+        await write('/admin/training-events', { ...hybrid, ...invalid }).expect(
+          409,
+        );
+      }
+      const hybridEvent = (
+        await write('/admin/training-events', hybrid).expect(200)
+      ).body;
+      assert.equal(hybridEvent.attendanceRates.length, 2);
+      assert.equal(hybridEvent.occurrences[0].occurrenceEndTime, '13:30');
+      assert.equal(
+        hybridEvent.occurrences[0].occurrenceLink,
+        'https://example.com/day1',
+      );
+      const signup = {
+        userId: member.user.id,
+        planId: multiProgram.id,
+        planVersion: multiProgram.version,
+        eventId: hybridEvent.id,
+        startDate: day,
+        endDate: shift(2),
+        paymentMethod: 'Cash',
+        reason: 'Test hybrid event',
+      };
+      await write('/admin/enrollments', signup).expect(409);
+      await write('/admin/enrollments', {
+        ...signup,
+        attendanceType: 'Zoom',
+      }).expect(409);
+      const remote = (
+        await write('/admin/enrollments', {
+          ...signup,
+          attendanceType: customType.id,
+        }).expect(200)
+      ).body;
+      assert.equal(remote.attendanceType, customType.id);
+      assert.equal(Number(remote.pricePaid), 270);
+      const firstDay = remote.attendanceDates.find(
+        (d: { date: string }) => d.date === day,
+      );
+      assert.equal(firstDay.startTime, '12:00');
+      assert.equal(firstDay.endTime, '13:30');
       const hourlyProgram = (
         await write('/admin/programs', {
           ...programBody,

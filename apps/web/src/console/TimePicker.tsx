@@ -44,7 +44,7 @@ function to24(hour12: number, minute: number, period: 'AM' | 'PM'): string {
   return `${pad2(h24)}:${pad2(minute)}`;
 }
 
-function formatDisplay(value?: string): string {
+export function formatClock(value?: string): string {
   const parsed = parse24(value);
   if (!parsed) return '';
   return `${pad2(parsed.hour12)}:${pad2(parsed.minute)} ${parsed.period}`;
@@ -191,7 +191,7 @@ export function TimePicker({
     setOpen(false);
   }
 
-  const display = formatDisplay(currentValue);
+  const display = formatClock(currentValue);
 
   return (
     <span className="c-datepicker">

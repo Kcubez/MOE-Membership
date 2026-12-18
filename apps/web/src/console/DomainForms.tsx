@@ -1,3 +1,4 @@
+import { eventRange } from './program-api';
 import { createDefaults } from './create-defaults';
 import { useText } from './i18n';
 import {
@@ -24,7 +25,7 @@ import {
   VideoIcon,
 } from '@radix-ui/react-icons';
 import { DatePicker } from './DatePicker';
-import { TimePicker } from './TimePicker';
+import { TimePicker, formatClock } from './TimePicker';
 import { Select } from './Select';
 import { Alert, Dialog, BusyLabel } from './Shared';
 import { call, messageOf, type Account } from './client';
@@ -370,13 +371,165 @@ function ratesFor(plan?: Plan): Plan['attendanceRates'] {
     ? [{ typeId: plan.attendanceType, price: plan.price }]
     : [];
 }
+function AttendanceRates({
+  types,
+  visibleTypes,
+  selected,
+  hint,
+  toggleType,
+  updateRatePrice,
+  applyMasterPrice,
+}: {
+  types: ReturnType<typeof useAttendanceTypes>;
+  visibleTypes: Category[];
+  selected: Plan['attendanceRates'];
+  hint: string;
+  toggleType: (id: string, enabled: boolean) => void;
+  updateRatePrice: (id: string, price: string) => void;
+  applyMasterPrice?: () => void;
+}) {
+  const t = useText();
+  function renderModeIcon(type: Category) {
+    if (type.locationKind === 'venue')
+      return <SewingPinIcon aria-hidden="true" />;
+    if (type.name.toLowerCase().includes('zoom')) {
+      return <VideoIcon aria-hidden="true" />;
+    }
+    return <GlobeIcon aria-hidden="true" />;
+  }
+
+  return (
+    <fieldset className="fl-rates-section fl-full">
+      <legend className="fl-sr-only">{t('Attendance types and prices')}</legend>
+      <div className="fl-rates-header">
+        <div className="fl-rates-title-group">
+          <div className="fl-rates-title-row">
+            <span className="fl-label">
+              {t('Attendance types and prices')}
+              <span className="fl-required" aria-hidden="true">
+                {' '}
+                *
+              </span>
+            </span>
+            {!types.busy && visibleTypes.length > 0 && (
+              <span
+                className={`fl-rates-count${selected.length === 0 ? ' is-empty' : ''}`}
+              >
+                {selected.length} / {visibleTypes.length} {t('enabled')}
+              </span>
+            )}
+          </div>
+          <p className="c-help">{t(hint)}</p>
+        </div>
+        {applyMasterPrice && (
+          <button
+            type="button"
+            className="fl-rates-apply"
+            onClick={applyMasterPrice}
+          >
+            <CopyIcon aria-hidden="true" />
+            {t('Apply master price')}
+          </button>
+        )}
+      </div>
+
+      {types.error && <Alert>{types.error}</Alert>}
+
+      {types.busy ? (
+        <div className="fl-rates-list" aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            <div className="fl-rate-skeleton" key={i} />
+          ))}
+        </div>
+      ) : visibleTypes.length === 0 ? (
+        <p className="fl-rates-empty">
+          {t('No active attendance types available.')}
+        </p>
+      ) : (
+        <div className="fl-rates-list">
+          {visibleTypes.map((type) => {
+            const rate = selected.find((option) => type.id === option.typeId);
+            const modeHint =
+              type.description ||
+              (type.locationKind === 'venue'
+                ? t('In-person venue')
+                : t('Online meeting link'));
+            return (
+              <div
+                key={type.id}
+                className={`fl-rate-row${rate ? ' is-selected' : ''}`}
+              >
+                <label className="fl-rate-toggle">
+                  <span className="fl-switch">
+                    <input
+                      type="checkbox"
+                      name="attendanceTypeId"
+                      value={type.id}
+                      checked={!!rate}
+                      onChange={(event) =>
+                        toggleType(type.id, event.target.checked)
+                      }
+                    />
+                    <span className="fl-switch-track" aria-hidden="true" />
+                  </span>
+                  <span className="fl-rate-icon">{renderModeIcon(type)}</span>
+                  <span className="fl-rate-meta">
+                    <span className="fl-rate-name">
+                      {type.name}
+                      {!type.active && (
+                        <span className="fl-rate-badge">{t('Inactive')}</span>
+                      )}
+                    </span>
+                    <span className="fl-rate-hint">{modeHint}</span>
+                  </span>
+                </label>
+                <div className="fl-rate-price-col">
+                  {rate ? (
+                    <div className="fl-rate-input-wrap">
+                      <span className="fl-rate-prefix" aria-hidden="true">
+                        {t('Price')}
+                      </span>
+                      <input
+                        name={'attendancePrice-' + type.id}
+                        aria-label={type.name + ' price'}
+                        type="number"
+                        min="0"
+                        max="999999999999.99"
+                        step="0.01"
+                        placeholder="0.00"
+                        required
+                        value={rate.price}
+                        onChange={(event) =>
+                          updateRatePrice(type.id, event.target.value)
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <span className="fl-rate-disabled-tag">
+                      {t('Not offered')}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {!types.busy && visibleTypes.length > 0 && selected.length === 0 && (
+        <p className="fl-rates-warning">
+          {t('Select at least one attendance type.')}
+        </p>
+      )}
+    </fieldset>
+  );
+}
 export function ProgramFields({ plan }: { plan?: Plan }) {
   const [slotUnit, setSlotUnit] = useState(plan?.slotUnit || 'day');
   const [eligibleCount, setEligibleCount] = useState(
     String(plan?.eligibleCount ?? ''),
   );
 
-  const t = useText();
   const types = useAttendanceTypes();
   const [selected, setSelected] = useState(() => ratesFor(plan));
   const [rememberedPrices, setRememberedPrices] = useState<
@@ -442,15 +595,6 @@ export function ProgramFields({ plan }: { plan?: Plan }) {
     setSelected((current) =>
       current.map((option) => ({ ...option, price: masterPrice })),
     );
-  }
-
-  function renderModeIcon(type: Category) {
-    if (type.locationKind === 'venue')
-      return <SewingPinIcon aria-hidden="true" />;
-    if (type.name.toLowerCase().includes('zoom')) {
-      return <VideoIcon aria-hidden="true" />;
-    }
-    return <GlobeIcon aria-hidden="true" />;
   }
 
   return (
@@ -549,135 +693,15 @@ export function ProgramFields({ plan }: { plan?: Plan }) {
         />
       </Field>
 
-      <fieldset className="fl-rates-section fl-full">
-        <legend className="fl-sr-only">
-          {t('Attendance types and prices')}
-        </legend>
-        <div className="fl-rates-header">
-          <div className="fl-rates-title-group">
-            <div className="fl-rates-title-row">
-              <span className="fl-label">
-                {t('Attendance types and prices')}
-                <span className="fl-required" aria-hidden="true">
-                  {' '}
-                  *
-                </span>
-              </span>
-              {!types.busy && visibleTypes.length > 0 && (
-                <span
-                  className={`fl-rates-count${selected.length === 0 ? ' is-empty' : ''}`}
-                >
-                  {selected.length} / {visibleTypes.length} {t('enabled')}
-                </span>
-              )}
-            </div>
-            <p className="c-help">
-              {t(
-                'Enable at least one attendance mode and set its price for this program.',
-              )}
-            </p>
-          </div>
-          {canApplyMaster && (
-            <button
-              type="button"
-              className="fl-rates-apply"
-              onClick={applyMasterPrice}
-            >
-              <CopyIcon aria-hidden="true" />
-              {t('Apply master price')}
-            </button>
-          )}
-        </div>
-
-        {types.error && <Alert>{types.error}</Alert>}
-
-        {types.busy ? (
-          <div className="fl-rates-list" aria-busy="true">
-            {[0, 1, 2].map((i) => (
-              <div className="fl-rate-skeleton" key={i} />
-            ))}
-          </div>
-        ) : visibleTypes.length === 0 ? (
-          <p className="fl-rates-empty">
-            {t('No active attendance types available.')}
-          </p>
-        ) : (
-          <div className="fl-rates-list">
-            {visibleTypes.map((type) => {
-              const rate = selected.find((option) => type.id === option.typeId);
-              const modeHint =
-                type.description ||
-                (type.locationKind === 'venue'
-                  ? t('In-person venue')
-                  : t('Online meeting link'));
-              return (
-                <div
-                  key={type.id}
-                  className={`fl-rate-row${rate ? ' is-selected' : ''}`}
-                >
-                  <label className="fl-rate-toggle">
-                    <span className="fl-switch">
-                      <input
-                        type="checkbox"
-                        name="attendanceTypeId"
-                        value={type.id}
-                        checked={!!rate}
-                        onChange={(event) =>
-                          toggleType(type.id, event.target.checked)
-                        }
-                      />
-                      <span className="fl-switch-track" aria-hidden="true" />
-                    </span>
-                    <span className="fl-rate-icon">{renderModeIcon(type)}</span>
-                    <span className="fl-rate-meta">
-                      <span className="fl-rate-name">
-                        {type.name}
-                        {!type.active && (
-                          <span className="fl-rate-badge">{t('Inactive')}</span>
-                        )}
-                      </span>
-                      <span className="fl-rate-hint">{modeHint}</span>
-                    </span>
-                  </label>
-                  <div className="fl-rate-price-col">
-                    {rate ? (
-                      <div className="fl-rate-input-wrap">
-                        <span className="fl-rate-prefix" aria-hidden="true">
-                          {t('Price')}
-                        </span>
-                        <input
-                          name={'attendancePrice-' + type.id}
-                          aria-label={type.name + ' price'}
-                          type="number"
-                          min="0"
-                          max="999999999999.99"
-                          step="0.01"
-                          placeholder="0.00"
-                          required
-                          value={rate.price}
-                          onChange={(event) =>
-                            updateRatePrice(type.id, event.target.value)
-                          }
-                        />
-                      </div>
-                    ) : (
-                      <span className="fl-rate-disabled-tag">
-                        {t('Not offered')}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {!types.busy && visibleTypes.length > 0 && selected.length === 0 && (
-          <p className="fl-rates-warning">
-            {t('Select at least one attendance type to save this program.')}
-          </p>
-        )}
-      </fieldset>
+      <AttendanceRates
+        types={types}
+        visibleTypes={visibleTypes}
+        selected={selected}
+        hint="Enable at least one attendance mode and set its price for this program."
+        toggleType={toggleType}
+        updateRatePrice={updateRatePrice}
+        applyMasterPrice={canApplyMaster ? applyMasterPrice : undefined}
+      />
     </div>
   );
 }
@@ -693,7 +717,19 @@ function addDays(iso: string, offset: number): string {
   dt.setUTCDate(dt.getUTCDate() + offset);
   return dt.toISOString().slice(0, 10);
 }
-type DateEntry = { date: string; address?: string; time?: string };
+function slotEnd(start: string, hours: number) {
+  return start
+    ? String((Number(start.slice(0, 2)) + hours) % 24).padStart(2, '0') +
+        start.slice(2)
+    : '';
+}
+type DateEntry = {
+  endTime?: string;
+  link?: string;
+  date: string;
+  address?: string;
+  time?: string;
+};
 function scheduledDays(plan?: Plan) {
   if (!plan?.eligibleCount) return 0;
   return plan.slotUnit === 'hour' ? 1 : plan.eligibleCount;
@@ -786,7 +822,9 @@ export function TrainingDialog({
     [dates, setDates] = useState<DateEntry[]>([]),
     [location, setLocation] = useState(''),
     [time, setTime] = useState(''),
-    [price, setPrice] = useState(''),
+    [end, setEnd] = useState(''),
+    [link, setLink] = useState(''),
+    [rateEdits, setRates] = useState<Plan['attendanceRates']>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [confirmState, setConfirmState] = useState<{
@@ -799,14 +837,34 @@ export function TrainingDialog({
   const availableRates = ratesFor(plan).filter((rate) =>
     types.items.some((type) => type.id === rate.typeId && type.active),
   );
-  const [eventType, setEventType] = useState('');
-  const chosenType = types.items.find((type) => type.id === eventType);
-  const offline = chosenType?.locationKind === 'venue';
+  // Derive the default even when the catalog arrives after the program.
+  // An explicit empty selection must stay empty.
+  const selectedRates = rateEdits ?? availableRates.slice(0, 1);
+  const offers = (kind: string) =>
+    selectedRates.some((r) =>
+      types.items.some((m) => m.id === r.typeId && m.locationKind === kind),
+    );
+  const offline = offers('venue'),
+    online = offers('link');
+  const hours = plan?.slotUnit === 'hour' ? plan.eligibleCount : null;
+  const endTime = hours ? slotEnd(time, hours) : end;
+  const finish = (d: DateEntry) =>
+    hours ? slotEnd(d.time ?? time, hours) : (d.endTime ?? endTime);
   const hasDirtyDetails =
-    dates.some((d) => d.date || d.address || d.time) ||
+    dates.some(
+      (d) =>
+        d.date ||
+        d.address !== undefined ||
+        d.time !== undefined ||
+        d.endTime !== undefined ||
+        d.link !== undefined,
+    ) ||
     staff.length > 0 ||
     location.trim() !== '' ||
-    time !== '';
+    time !== '' ||
+    !!end ||
+    !!link ||
+    rateEdits !== undefined;
   function runWithResetConfirm(
     action: () => void,
     kind: 'category' | 'program' | 'reuse',
@@ -838,11 +896,9 @@ export function TrainingDialog({
     setStaff([]);
     setLocation('');
     setTime('');
-    const options = ratesFor(p).filter((rate) =>
-      types.items.some((type) => type.id === rate.typeId && type.active),
-    );
-    setEventType(options[0]?.typeId ?? '');
-    setPrice(options[0]?.price ?? p?.price ?? '');
+    setRates(undefined);
+    setEnd('');
+    setLink('');
     setError('');
   }
   const [reusing, setReusing] = useState(false);
@@ -853,9 +909,9 @@ export function TrainingDialog({
     setError('');
     try {
       const current = await catalogApi.getPlan(previous.planId);
-      const rate = ratesFor(current).find(
+      const previousRates = ratesFor(current).filter(
         (option) =>
-          option.typeId === previous.eventType &&
+          previous.typeIds.includes(option.typeId) &&
           types.items.some((type) => type.id === option.typeId && type.active),
       );
       if (
@@ -864,21 +920,17 @@ export function TrainingDialog({
         current.status !== 'Active' ||
         !current.category?.active ||
         !scheduledDays(current) ||
-        !rate
+        previousRates.length !== previous.typeIds.length
       )
         throw new Error(
           'The previous program or attendance type is no longer available.',
         );
       setCategory(current.category || undefined);
       reset(current);
-      setEventType(rate.typeId);
-      setPrice(rate.price);
+      setRates(previousRates);
       setTime(previous.time);
-      if (
-        types.items.find((type) => type.id === rate.typeId)?.locationKind ===
-        'venue'
-      )
-        setLocation(previous.venue);
+      setEnd(previous.endTime);
+      setLocation(previous.venue);
     } catch (error) {
       setError(messageOf(error));
       onAuthError(error);
@@ -904,6 +956,13 @@ export function TrainingDialog({
         new Set(dates.map((d) => d.date)).size !== dates.length
       )
         throw new Error('Choose distinct dates.');
+      if (!selectedRates.length)
+        throw new Error(t('Select at least one attendance type.'));
+      if (
+        !hours &&
+        (endTime <= time || dates.some((d) => finish(d) <= (d.time ?? time)))
+      )
+        throw new Error(t('End time must be after start time.'));
       await createTrainingEvent({
         name: String(f.get('name')).trim(),
         ...(category?.id || plan.categoryId
@@ -911,24 +970,26 @@ export function TrainingDialog({
           : {}),
         planId: plan.id,
         planVersion: plan.version,
-        eventType,
-        price,
+        attendanceRates: selectedRates,
         eventTime: time,
-        ...(offline
-          ? { venue: location.trim() }
-          : { meetingLink: location.trim() }),
+        endTime,
+        ...(offline ? { venue: location.trim() } : {}),
+        ...(online ? { meetingLink: link.trim() } : {}),
         status: String(f.get('status')),
         staffIds: staff,
         dates: dates.map((d) => ({
           date: d.date,
-          address: (d.address ?? location).trim(),
+          ...(offline ? { address: (d.address ?? location).trim() } : {}),
+          ...(online ? { meetingLink: (d.link ?? link).trim() } : {}),
+          endTime: finish(d),
           time: d.time ?? time,
         })),
         reason: String(f.get('reason')).trim(),
       });
       createDefaults.event = {
         planId: plan.id,
-        eventType,
+        typeIds: selectedRates.map((r) => r.typeId),
+        endTime,
         time,
         venue: offline ? location.trim() : '',
       };
@@ -1013,75 +1074,73 @@ export function TrainingDialog({
             }}
           />
           {plan && (
-            <Field label="Attendance type">
-              <Select
-                required
-                autoSelect
-                aria-label="Attendance type"
-                value={eventType}
-                onValueChange={(id) => {
-                  setEventType(id);
-                  setLocation('');
-                  setDates(
-                    dates.map((date) => ({ ...date, address: undefined })),
-                  );
-                  setPrice(
-                    availableRates.find((rate) => rate.typeId === id)?.price ||
-                      '',
-                  );
-                }}
-              >
-                <option value="">Select attendance type</option>
-                {availableRates.map((rate) => (
-                  <option key={rate.typeId} value={rate.typeId}>
-                    {types.items.find((type) => type.id === rate.typeId)?.name}
-                  </option>
-                ))}
-              </Select>
-              {types.error && <Alert>{types.error}</Alert>}
-            </Field>
+            <AttendanceRates
+              types={types}
+              visibleTypes={types.items.filter((mode) =>
+                availableRates.some((r) => r.typeId === mode.id),
+              )}
+              selected={selectedRates}
+              hint="Prefilled from program — editable."
+              toggleType={(id, enabled) =>
+                setRates(
+                  enabled
+                    ? [
+                        ...selectedRates,
+                        ...availableRates.filter((r) => r.typeId === id),
+                      ]
+                    : selectedRates.filter((r) => r.typeId !== id),
+                )
+              }
+              updateRatePrice={(id, price) =>
+                setRates(
+                  selectedRates.map((r) =>
+                    r.typeId === id ? { ...r, price } : r,
+                  ),
+                )
+              }
+            />
           )}
           <div className="fl-grid">
-            <Field label="Price" hint="Prefilled from program — editable.">
-              <input
-                type="number"
-                required
-                min={0}
-                step="0.01"
-                max="999999999999.99"
-                placeholder={t('Prefilled from program')}
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-              />
-            </Field>
-            <Field label="Event time" hint="Myanmar time (Asia/Yangon).">
+            <Field label="Start time" hint="Myanmar time (Asia/Yangon).">
               <TimePicker
-                aria-label={t('Event time')}
                 required
+                aria-label={t('Start time')}
                 value={time}
                 onChange={setTime}
               />
             </Field>
+            <Field label="End time">
+              {hours ? (
+                <input readOnly value={formatClock(endTime)} />
+              ) : (
+                <TimePicker
+                  required
+                  aria-label={t('End time')}
+                  value={end}
+                  onChange={setEnd}
+                />
+              )}
+            </Field>
           </div>
-          {plan && (
-            <Field
-              label={offline ? 'Location address' : 'Meeting link'}
-              hint={
-                offline
-                  ? 'Shown and required when Attendance Type is Offline.'
-                  : 'Shown and required for Online or Zoom events.'
-              }
-            >
+          {offline && (
+            <Field label="Location address">
               <input
                 required
-                type={offline ? 'text' : 'url'}
-                pattern={offline ? undefined : 'https?://.*'}
-                maxLength={offline ? 300 : 2000}
-                placeholder={
-                  offline ? t('Building, street, city') : 'https://zoom.us/j/…'
-                }
+                maxLength={300}
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
+              />
+            </Field>
+          )}
+          {online && (
+            <Field label="Meeting link">
+              <input
+                required
+                type="url"
+                pattern="https?://.*"
+                maxLength={2000}
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
               />
             </Field>
           )}
@@ -1165,12 +1224,10 @@ export function TrainingDialog({
                     Boolean(d.date) &&
                     dates.filter((other) => other.date === d.date).length > 1;
                   const hasCustomOverride =
-                    d.time !== undefined || d.address !== undefined;
-                  const LocationIcon = offline
-                    ? SewingPinIcon
-                    : chosenType?.name.toLowerCase().includes('zoom')
-                      ? VideoIcon
-                      : GlobeIcon;
+                    d.time !== undefined ||
+                    d.endTime !== undefined ||
+                    d.link !== undefined ||
+                    d.address !== undefined;
                   return (
                     <div
                       className={`fl-slot-card${d.date && !isDuplicate ? ' is-filled' : ''}${isDuplicate ? ' is-duplicate' : ''}`}
@@ -1236,24 +1293,28 @@ export function TrainingDialog({
                       </div>
                       <div className="fl-slot-body">
                         <div className="fl-grid">
-                          <Field label="Date">
-                            <DatePicker
-                              aria-label={`Date ${i + 1}`}
-                              required
-                              min={today()}
-                              value={d.date}
-                              onChange={(nextDate) =>
-                                setDates((old) =>
-                                  old.map((row, j) =>
-                                    i === j ? { ...row, date: nextDate } : row,
-                                  ),
-                                )
-                              }
-                            />
-                          </Field>
-                          <Field label="Time">
+                          <div className="fl-full">
+                            <Field label="Date">
+                              <DatePicker
+                                aria-label={`Date ${i + 1}`}
+                                required
+                                min={today()}
+                                value={d.date}
+                                onChange={(nextDate) =>
+                                  setDates((old) =>
+                                    old.map((row, j) =>
+                                      i === j
+                                        ? { ...row, date: nextDate }
+                                        : row,
+                                    ),
+                                  )
+                                }
+                              />
+                            </Field>
+                          </div>
+                          <Field label="Start time">
                             <TimePicker
-                              aria-label={`Time ${i + 1}`}
+                              aria-label={t('Start time') + ' ' + (i + 1)}
                               required
                               value={d.time ?? time}
                               onChange={(nextTime) =>
@@ -1265,45 +1326,66 @@ export function TrainingDialog({
                               }
                             />
                           </Field>
+                          <Field label="End time">
+                            {hours ? (
+                              <input readOnly value={formatClock(finish(d))} />
+                            ) : (
+                              <TimePicker
+                                required
+                                aria-label={t('End time') + ' ' + (i + 1)}
+                                value={finish(d)}
+                                onChange={(v) =>
+                                  setDates(
+                                    dates.map((row) =>
+                                      row === d ? { ...row, endTime: v } : row,
+                                    ),
+                                  )
+                                }
+                              />
+                            )}
+                          </Field>
                         </div>
-                        <Field label={offline ? 'Address' : 'Meeting link'}>
-                          <div className="fl-slot-input-wrap">
-                            <span
-                              className="fl-slot-input-icon"
-                              aria-hidden="true"
-                            >
-                              <LocationIcon />
-                            </span>
-                            <input
-                              aria-label={`Address ${i + 1}`}
-                              required
-                              type={offline ? 'text' : 'url'}
-                              pattern={offline ? undefined : 'https?://.*'}
-                              maxLength={2000}
-                              placeholder={
-                                offline
-                                  ? t('Building, street, city')
-                                  : 'https://zoom.us/j/…'
-                              }
-                              value={d.address ?? location}
-                              onChange={(e) =>
-                                setDates((old) =>
-                                  old.map((row, j) =>
-                                    i === j
-                                      ? { ...row, address: e.target.value }
-                                      : row,
-                                  ),
-                                )
-                              }
-                            />
-                            {d.address === undefined &&
-                              location.trim() !== '' && (
-                                <span className="fl-slot-default-tag">
-                                  {t('Default')}
+                        {(['address', 'link'] as const).map((key) => {
+                          const venue = key === 'address';
+                          if (venue ? !offline : !online) return null;
+                          const label = venue ? 'Address' : 'Meeting link';
+                          const Icon = venue ? SewingPinIcon : GlobeIcon;
+                          const fallback = venue ? location : link;
+                          return (
+                            <Field key={key} label={label}>
+                              <div className="fl-slot-input-wrap">
+                                <span
+                                  className="fl-slot-input-icon"
+                                  aria-hidden="true"
+                                >
+                                  <Icon />
                                 </span>
-                              )}
-                          </div>
-                        </Field>
+                                <input
+                                  aria-label={t(label) + ' ' + (i + 1)}
+                                  required
+                                  type={venue ? 'text' : 'url'}
+                                  pattern={venue ? undefined : 'https?://.*'}
+                                  maxLength={venue ? 300 : 2000}
+                                  value={d[key] ?? fallback}
+                                  onChange={(e) =>
+                                    setDates(
+                                      dates.map((row) =>
+                                        row === d
+                                          ? { ...row, [key]: e.target.value }
+                                          : row,
+                                      ),
+                                    )
+                                  }
+                                />
+                                {d[key] === undefined && fallback && (
+                                  <span className="fl-slot-default-tag">
+                                    {t('Default')}
+                                  </span>
+                                )}
+                              </div>
+                            </Field>
+                          );
+                        })}
                       </div>
                     </div>
                   );
@@ -1337,7 +1419,7 @@ export function TrainingDialog({
             busy={busy}
             onClose={onClose}
             label="Create training event"
-            disabled={reusing || !plan || !eventType}
+            disabled={reusing || !plan || !selectedRates.length}
           />
         </form>
       </Dialog>
@@ -1430,8 +1512,14 @@ export function EnrollmentDialog({
   }>();
   const membershipHistoryError =
     history?.memberId === memberId ? history.error : undefined;
+  const chosenRate = event?.attendanceRates.find(
+    (r) => r.typeId === attendanceType,
+  );
   const priceChanged =
-    !bonus && !!event && price !== '' && Number(price) !== Number(event.price);
+    !bonus &&
+    !!event &&
+    price !== '' &&
+    Number(price) !== Number(chosenRate?.price);
   useEffect(() => {
     if (!memberId || item) return;
     const controller = new AbortController();
@@ -1494,7 +1582,7 @@ export function EnrollmentDialog({
         ? '&eventType=' + encodeURIComponent(attendanceType)
         : ''),
     eventSearch,
-    Boolean(plan?.id) && (Boolean(item) || Boolean(attendanceType)),
+    Boolean(plan?.id) && Boolean(attendanceType),
   );
   function resetEvent() {
     setEvent(undefined);
@@ -1506,11 +1594,13 @@ export function EnrollmentDialog({
     setEventSearch('');
   }
   const [reusing, setReusing] = useState(false);
-  function chooseEvent(chosen?: TrainingEvent) {
+  function chooseEvent(chosen?: TrainingEvent, mode = attendanceType) {
     setEvent(chosen);
     setSelected([]);
     setDateMode('all');
-    setPrice(chosen?.price || '');
+    setPrice(
+      chosen?.attendanceRates.find((r) => r.typeId === mode)?.price ?? '',
+    );
     const occurrenceDates = (chosen?.occurrences ?? [])
       .map((o) => o.meetupDate.slice(0, 10))
       .filter(Boolean)
@@ -1563,7 +1653,7 @@ export function EnrollmentDialog({
       setPlan(current);
       setAttendanceType(previous.eventType);
       setEventSearch('');
-      chooseEvent(chosen);
+      chooseEvent(chosen, previous.eventType);
       setFile(undefined);
       setProofId(undefined);
       setFileError('');
@@ -1612,6 +1702,7 @@ export function EnrollmentDialog({
         planId: plan.id,
         planVersion: plan.version,
         eventId: event.id,
+        attendanceType,
         occurrenceIds: selected,
         startDate: start,
         endDate: end,
@@ -1644,7 +1735,7 @@ export function EnrollmentDialog({
         createDefaults.enrollment = {
           planId: plan.id,
           eventId: event.id,
-          eventType: event.eventType,
+          eventType: attendanceType,
         };
       onDone(item ? 'Enrollment renewed.' : 'Enrollment created.');
     } catch (e) {
@@ -1737,7 +1828,7 @@ export function EnrollmentDialog({
           </>
         )}
 
-        {!item && plan && (
+        {plan && (
           <Field label="Attendance type">
             <Select
               required
@@ -1773,7 +1864,7 @@ export function EnrollmentDialog({
             aria-label="Event"
             required
             autoSelect
-            disabled={!plan || (!item && !attendanceType)}
+            disabled={!plan || !attendanceType}
             value={event?.id || ''}
             searchValue={eventSearch}
             onSearchChange={setEventSearch}
@@ -1926,27 +2017,29 @@ export function EnrollmentDialog({
                         {weekdayYear}
                         <span className="fl-date-time">
                           <ClockIcon aria-hidden="true" />
-                          {o.occurrenceTime ||
-                            event.eventTime ||
-                            t('Time not set')}
+                          {eventRange(
+                            o.occurrenceTime ?? event.eventTime,
+                            o.occurrenceEndTime ?? event.endTime,
+                            event.durationHours,
+                          ) || t('Time not set')}
                         </span>
                       </strong>
                       <small className="fl-date-location">
-                        {/^https?:\/\//.test(
-                          o.occurrenceAddress ||
-                            event.venue ||
-                            event.meetingLink ||
-                            '',
-                        ) ? (
-                          <GlobeIcon aria-hidden="true" />
+                        {chosenRate?.type.locationKind === 'link' ? (
+                          <>
+                            <GlobeIcon aria-hidden="true" />
+                            <span>
+                              {o.occurrenceLink ||
+                                (!event.venue && o.occurrenceAddress) ||
+                                event.meetingLink}
+                            </span>
+                          </>
                         ) : (
-                          <SewingPinIcon aria-hidden="true" />
+                          <>
+                            <SewingPinIcon aria-hidden="true" />
+                            <span>{o.occurrenceAddress || event.venue}</span>
+                          </>
                         )}
-                        <span>
-                          {o.occurrenceAddress ||
-                            event.venue ||
-                            event.meetingLink}
-                        </span>
                       </small>
                     </span>
                     <span

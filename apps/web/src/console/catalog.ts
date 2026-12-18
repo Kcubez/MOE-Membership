@@ -26,7 +26,14 @@ export type Membership = {
   paymentProofId: string | null;
   programTypeSnapshot: string | null;
   occurrenceIds: string[];
-  attendanceDates: { id: string; name: string; date: string }[];
+  attendanceDates: {
+    startTime: string | null;
+    endTime: string | null;
+    durationHours: number | null;
+    id: string;
+    name: string;
+    date: string;
+  }[];
   bonus: boolean;
   pricePaid: string | null;
   paymentMethod: string | null;

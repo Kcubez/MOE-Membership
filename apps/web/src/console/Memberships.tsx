@@ -1,3 +1,4 @@
+import { eventRange } from './program-api';
 import { EnrollmentDialog } from './DomainForms';
 import { DatePicker } from './DatePicker';
 import { Select } from './Select';
@@ -202,19 +203,15 @@ export function Memberships({ onAuthError, onNotice, canAudit }: CatalogProps) {
                           {item.attendanceDates?.length > 0 && (
                             <small
                               title={item.attendanceDates
-                                .map((d) => d.date)
+                                .map(formatSession)
                                 .join(', ')}
                             >
-                              {item.attendanceDates.length > 3
-                                ? `${item.attendanceDates
-                                    .slice(0, 3)
-                                    .map((d) => d.date)
-                                    .join(
-                                      ', ',
-                                    )} (+${item.attendanceDates.length - 3})`
-                                : item.attendanceDates
-                                    .map((d) => d.date)
-                                    .join(', ')}
+                              {item.attendanceDates
+                                .slice(0, 3)
+                                .map(formatSession)
+                                .join(', ')}
+                              {item.attendanceDates.length > 3 &&
+                                ' (+' + (item.attendanceDates.length - 3) + ')'}
                             </small>
                           )}
                           {item.renewedFromId && (
@@ -724,4 +721,10 @@ function MembershipDialog({
       </form>
     </Dialog>
   );
+}
+
+function formatSession(d: Membership['attendanceDates'][number]) {
+  return [d.date, eventRange(d.startTime, d.endTime, d.durationHours)]
+    .filter(Boolean)
+    .join(' · ');
 }

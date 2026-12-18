@@ -45,7 +45,9 @@ export const trainingInput = z
     planVersion: version,
     eventType: attendanceType.optional(),
     price: amount.optional(),
+    attendanceRates: attendanceRates.optional(),
     eventTime: clockTime,
+    endTime: clockTime.optional(),
     venue: z.string().trim().max(300).optional(),
     meetingLink: z
       .url()
@@ -66,6 +68,12 @@ export const trainingInput = z
             date: dateOnly,
             address: z.string().trim().min(1).max(2000).optional(),
             time: clockTime.optional(),
+            endTime: clockTime.optional(),
+            meetingLink: z
+              .url()
+              .max(2000)
+              .regex(/^https?:\/\//)
+              .optional(),
           })
           .strict(),
       )

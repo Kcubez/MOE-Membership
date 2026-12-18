@@ -1,3 +1,4 @@
+import { eventRange } from './program-api';
 import {
   Pencil1Icon,
   PersonIcon,
@@ -133,13 +134,16 @@ export function TrainingEvents({
                 <article className="c-plan-card" key={e.id}>
                   <span className="c-role">{e.status}</span>
                   <h2>{e.name}</h2>
+                  <p>{e.plan.name}</p>
+                  {e.attendanceRates.map((rate) => (
+                    <p key={rate.typeId}>
+                      {rate.type.name} · {rate.price}
+                    </p>
+                  ))}
+                  <p>{[e.venue, e.meetingLink].filter(Boolean).join(' · ')}</p>
                   <p>
-                    {e.plan.name} · {e.attendanceMode?.name || e.eventType}
-                  </p>
-                  <p>{e.venue || e.meetingLink}</p>
-                  <p>
-                    Price: {e.price.toLocaleString()} · Time:{' '}
-                    {e.eventTime || 'Not set'}
+                    {eventRange(e.eventTime, e.endTime, e.durationHours) ||
+                      'Not set'}
                     {e.durationHours != null && ` · ${e.durationHours} h`}
                   </p>
                   {e.occurrences.length > 0 && (
@@ -151,10 +155,23 @@ export function TrainingEvents({
                         <li key={o.id}>
                           <span>{o.meetupDate.slice(0, 10)}</span>
                           <span className="c-muted">
-                            {o.occurrenceTime || e.eventTime || 'Time not set'}
+                            {eventRange(
+                              o.occurrenceTime ?? e.eventTime,
+                              o.occurrenceEndTime ?? e.endTime,
+                              e.durationHours,
+                            ) || 'Time not set'}
                           </span>
                           {o.occurrenceAddress && (
-                            <small>{o.occurrenceAddress}</small>
+                            <small>
+                              {[
+                                ...new Set([
+                                  o.occurrenceAddress,
+                                  o.occurrenceLink,
+                                ]),
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </small>
                           )}
                         </li>
                       ))}

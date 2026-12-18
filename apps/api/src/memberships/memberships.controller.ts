@@ -41,6 +41,7 @@ const enrollmentFields = {
   pricePaid: programFields.price.optional(),
   priceChangeReason: reason.optional(),
   eventId: z.string().min(1).max(128).optional(),
+  attendanceType: programFields.attendanceType.optional(),
   paymentProofId: z.string().uuid().optional(),
   paymentMethod: z
     .enum(['Cash', 'Card', 'Transfer', 'Bank Transfer', 'Other'])

@@ -107,6 +107,12 @@ const my: Record<string, string> = {
   'Optional · max 500 characters · visible to admins only.':
     'မဖြစ်မနေ မလိုပါ · စာလုံးရေ ၅၀၀ အထိ · စီမံသူများသာ မြင်နိုင်သည်။',
   'Internal notes for admins…': 'စီမံသူများအတွက် သီးသန့်မှတ်ချက်…',
+  'Start time': 'စတင်ချိန်',
+  'End time': 'ပြီးဆုံးချိန်',
+  'End time must be after start time.':
+    'ပြီးဆုံးချိန်သည် စတင်ချိန်ထက် နောက်ကျရပါမည်။',
+  'Select at least one attendance type.':
+    'အနည်းဆုံး တက်ရောက်မှုအမျိုးအစား တစ်ခု ရွေးပါ။',
   'Attendance type': 'တက်ရောက်မှုအမျိုးအစား',
   'Event time': 'သင်တန်းပွဲအချိန်',
   'Location address': 'နေရာလိပ်စာ',

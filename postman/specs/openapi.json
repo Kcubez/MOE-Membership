@@ -7153,7 +7153,7 @@
             }
           }
         ],
-        "description": "Category and matching active Program required. Attendance Type inherited. Exactly eligibleCount distinct date objects {date,address?,time?}; eventTime required; price defaults from Program and can be edited. Offline venue required; Online/Zoom meetingLink required. At least one enabled assigned Admin. Admin must include self on create; Super Admin sees all. Event state and assignment writes require version/reason. Legacy capacity retained; hidden from forms."
+        "description": "Select active program attendanceRates with per-type prices. Supply venue for in-person and meetingLink for remote modes, both for hybrid. Send eventTime and endTime in Yangon time. Use one date per day slot or one date for an hourly program. Dates may override time, endTime, address and meetingLink. Management admins must include themselves among assigned admins."
       },
       "post": {
         "summary": "Create training event",
@@ -7248,7 +7248,7 @@
             }
           }
         },
-        "description": "Category and matching active Program required. Attendance Type inherited. Exactly eligibleCount distinct date objects {date,address?,time?}; eventTime required; price defaults from Program and can be edited. Offline venue required; Online/Zoom meetingLink required. At least one enabled assigned Admin. Admin must include self on create; Super Admin sees all. Event state and assignment writes require version/reason. Legacy capacity retained; hidden from forms."
+        "description": "Select active program attendanceRates with per-type prices. Supply venue for in-person and meetingLink for remote modes, both for hybrid. Send eventTime and endTime in Yangon time. Use one date per day slot or one date for an hourly program. Dates may override time, endTime, address and meetingLink. Management admins must include themselves among assigned admins."
       }
     },
     "/api/v1/admin/training-events/{id}/state": {
@@ -7372,7 +7372,7 @@
             }
           }
         ],
-        "description": "Category and matching active Program required. Attendance Type inherited. Exactly eligibleCount distinct date objects {date,address?,time?}; eventTime required; price defaults from Program and can be edited. Offline venue required; Online/Zoom meetingLink required. At least one enabled assigned Admin. Admin must include self on create; Super Admin sees all. Event state and assignment writes require version/reason. Legacy capacity retained; hidden from forms."
+        "description": "Select active program attendanceRates with per-type prices. Supply venue for in-person and meetingLink for remote modes, both for hybrid. Send eventTime and endTime in Yangon time. Use one date per day slot or one date for an hourly program. Dates may override time, endTime, address and meetingLink. Management admins must include themselves among assigned admins."
       }
     },
     "/api/v1/admin/training-events/{id}/admins": {
@@ -7503,7 +7503,7 @@
             }
           }
         ],
-        "description": "Category and matching active Program required. Attendance Type inherited. Exactly eligibleCount distinct date objects {date,address?,time?}; eventTime required; price defaults from Program and can be edited. Offline venue required; Online/Zoom meetingLink required. At least one enabled assigned Admin. Admin must include self on create; Super Admin sees all. Event state and assignment writes require version/reason. Legacy capacity retained; hidden from forms."
+        "description": "Select active program attendanceRates with per-type prices. Supply venue for in-person and meetingLink for remote modes, both for hybrid. Send eventTime and endTime in Yangon time. Use one date per day slot or one date for an hourly program. Dates may override time, endTime, address and meetingLink. Management admins must include themselves among assigned admins."
       }
     },
     "/api/v1/admin/training-events/{id}/audit": {
@@ -7518,7 +7518,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Category and matching active Program required. Attendance Type inherited. Exactly eligibleCount distinct date objects {date,address?,time?}; eventTime required; price defaults from Program and can be edited. Offline venue required; Online/Zoom meetingLink required. At least one enabled assigned Admin. Admin must include self on create; Super Admin sees all. Event state and assignment writes require version/reason. Legacy capacity retained; hidden from forms.",
+        "description": "Select active program attendanceRates with per-type prices. Supply venue for in-person and meetingLink for remote modes, both for hybrid. Send eventTime and endTime in Yangon time. Use one date per day slot or one date for an hourly program. Dates may override time, endTime, address and meetingLink. Management admins must include themselves among assigned admins.",
         "responses": {
           "200": {
             "description": "Success",
@@ -8240,6 +8240,10 @@
             "minimum": 1,
             "maximum": 2147483647,
             "description": "Visit allowance for this individual membership, entered at purchase or renewal."
+          },
+          "attendanceType": {
+            "type": "string",
+            "description": "Type ID required for multi-mode events. Determines the default enrollment price."
           }
         }
       },
@@ -8451,6 +8455,18 @@
                 "date": {
                   "type": "string",
                   "format": "date"
+                },
+                "startTime": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "endTime": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "durationHours": {
+                  "type": "integer",
+                  "nullable": true
                 }
               },
               "required": ["id", "name", "date"],
@@ -8477,6 +8493,10 @@
             "nullable": true
           },
           "paymentProofId": {
+            "type": "string",
+            "nullable": true
+          },
+          "attendanceType": {
             "type": "string",
             "nullable": true
           }
@@ -9237,6 +9257,17 @@
                   "type": "string",
                   "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
                   "description": "Asia/Yangon local clock time, HH:mm; not a UTC timestamp."
+                },
+                "endTime": {
+                  "type": "string",
+                  "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+                  "description": "Asia/Yangon local clock time, HH:mm; not a UTC timestamp."
+                },
+                "meetingLink": {
+                  "type": "string",
+                  "format": "uri",
+                  "maxLength": 2000,
+                  "pattern": "^https?://"
                 }
               }
             }
@@ -9268,6 +9299,40 @@
             "type": "string",
             "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
             "description": "Asia/Yangon local clock time, HH:mm; not a UTC timestamp."
+          },
+          "endTime": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "description": "Asia/Yangon local clock time, HH:mm; not a UTC timestamp."
+          },
+          "attendanceRates": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": ["typeId", "price"],
+              "properties": {
+                "typeId": {
+                  "type": "string"
+                },
+                "price": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 999999999999.99,
+                      "multipleOf": 0.01
+                    }
+                  ],
+                  "description": "Stored as numeric(14,2); responses serialize decimal strings. No online payment processing."
+                }
+              }
+            }
           }
         },
         "required": [
@@ -9362,6 +9427,14 @@
                   "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
                   "description": "Asia/Yangon local clock time, HH:mm; not a UTC timestamp.",
                   "nullable": true
+                },
+                "occurrenceEndTime": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "occurrenceLink": {
+                  "type": "string",
+                  "nullable": true
                 }
               }
             }
@@ -9374,6 +9447,29 @@
             "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
             "description": "Asia/Yangon local clock time, HH:mm; not a UTC timestamp.",
             "nullable": true
+          },
+          "endTime": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "description": "Asia/Yangon local clock time, HH:mm; not a UTC timestamp.",
+            "nullable": true
+          },
+          "attendanceRates": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": ["typeId", "price"],
+              "properties": {
+                "typeId": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       },
@@ -9449,6 +9545,10 @@
           },
           "paymentProofId": {
             "type": "string"
+          },
+          "attendanceType": {
+            "type": "string",
+            "description": "Type ID required for multi-mode events. Determines the default enrollment price."
           }
         },
         "required": [

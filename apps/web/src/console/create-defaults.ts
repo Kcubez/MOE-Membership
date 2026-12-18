@@ -2,7 +2,13 @@ import type { Plan } from './catalog';
 
 export const createDefaults: {
   program?: Plan;
-  event?: { planId: string; eventType: string; time: string; venue: string };
+  event?: {
+    planId: string;
+    typeIds: string[];
+    endTime: string;
+    time: string;
+    venue: string;
+  };
   enrollment?: { planId: string; eventId: string; eventType: string };
 } = {};
 

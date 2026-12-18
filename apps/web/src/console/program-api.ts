@@ -15,6 +15,12 @@ export type TrainingEvent = {
   eventType: string;
   attendanceMode?: { name: string };
   price: string;
+  attendanceRates: {
+    typeId: string;
+    price: string;
+    type: { name: string; locationKind: string };
+  }[];
+  endTime: string | null;
   eventTime: string | null;
   durationHours: number | null;
   venue: string | null;
@@ -27,6 +33,8 @@ export type TrainingEvent = {
     id: string;
     meetupDate: string;
     occurrenceAddress: string | null;
+    occurrenceEndTime: string | null;
+    occurrenceLink: string | null;
     occurrenceTime: string | null;
     assignments: { user: { id: string; name: string; email: string } }[];
   }[];
@@ -62,3 +70,14 @@ export const setTrainingAdmins = (id: string, body: object) =>
     `/admin/training-events/${encodeURIComponent(id)}/admins`,
     { method: 'PUT', body },
   );
+
+export function eventRange(
+  start: string | null,
+  end: string | null,
+  hours: number | null,
+) {
+  if (!start) return '';
+  if (!end) return start;
+  const days = hours ? Math.floor((Number(start.slice(0, 2)) + hours) / 24) : 0;
+  return start + ' – ' + end + (days ? ' (+' + days + 'd)' : '');
+}
