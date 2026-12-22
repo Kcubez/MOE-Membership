@@ -89,7 +89,11 @@ export class AccountsService {
         enabled: result.enabled + (group.enabled ? group._count._all : 0),
         staff:
           result.staff +
-          (group.role === 'management_admin' ? group._count._all : 0),
+          (['system_admin', 'management_admin', 'event_admin'].includes(
+            group.role,
+          )
+            ? group._count._all
+            : 0),
         passwordChangesRequired:
           result.passwordChangesRequired +
           (group.mustChangePassword ? group._count._all : 0),
@@ -106,7 +110,8 @@ export class AccountsService {
       | 'management_admin'
       | 'member'
       | 'event_admin'
-      | 'assignable_admin',
+      | 'assignable_admin'
+      | 'admins',
     enabled?: boolean,
   ) {
     const users = await this.db.client.authUser.findMany({
@@ -115,11 +120,15 @@ export class AccountsService {
       orderBy: { id: 'asc' },
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       where: {
-        ...(role === 'assignable_admin'
-          ? { role: { in: ['management_admin', 'event_admin'] } }
-          : role
-            ? { role }
-            : {}),
+        ...(role === 'admins'
+          ? {
+              role: { in: ['system_admin', 'management_admin', 'event_admin'] },
+            }
+          : role === 'assignable_admin'
+            ? { role: { in: ['management_admin', 'event_admin'] } }
+            : role
+              ? { role }
+              : {}),
         ...(enabled !== undefined ? { enabled } : {}),
         ...(search
           ? {

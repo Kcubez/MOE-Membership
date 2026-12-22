@@ -33,7 +33,17 @@ const include = {
           meetupDate: true,
           occurrenceTime: true,
           occurrenceEndTime: true,
-          trainingEvent: { select: { durationHours: true } },
+          occurrenceAddress: true,
+          occurrenceLink: true,
+          locations: { select: { typeId: true, location: true } },
+          trainingEvent: {
+            select: {
+              durationHours: true,
+              venue: true,
+              meetingLink: true,
+              attendanceRates: { select: { typeId: true, location: true } },
+            },
+          },
         },
       },
     },
@@ -70,6 +80,17 @@ function view(item: Item, internal = true) {
       startTime: o.session.occurrenceTime,
       endTime: o.session.occurrenceEndTime,
       durationHours: o.session.trainingEvent?.durationHours ?? null,
+      location:
+        o.session.locations.find((l) => l.typeId === item.attendanceType)
+          ?.location ??
+        o.session.trainingEvent?.attendanceRates.find(
+          (r) => r.typeId === item.attendanceType,
+        )?.location ??
+        o.session.occurrenceLink ??
+        o.session.occurrenceAddress ??
+        o.session.trainingEvent?.meetingLink ??
+        o.session.trainingEvent?.venue ??
+        null,
       date: o.session.meetupDate.toISOString().slice(0, 10),
     })),
     startDate: item.startDate.toISOString().slice(0, 10),
@@ -626,7 +647,7 @@ export class MembershipsService {
           where: { id },
           data: {
             cancelledAt: new Date(),
-            cancellationReason: input.reason,
+            cancellationReason: input.reason.trim() || 'Cancelled by admin',
             version: { increment: 1 },
             updatedAt: new Date(),
           },

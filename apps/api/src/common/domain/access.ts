@@ -52,6 +52,7 @@ export async function audit(
   before: Prisma.InputJsonValue | undefined,
   after: Prisma.InputJsonValue,
 ) {
+  const auditReason = reason.trim() || action.replace(/[._]/g, ' ');
   await tx.domainAudit.create({
     data: {
       entityType,
@@ -59,7 +60,7 @@ export async function audit(
       actorId: actor.id,
       actorName: actor.name,
       action,
-      reason,
+      reason: auditReason,
       ...(before ? { before } : {}),
       after,
     },

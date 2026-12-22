@@ -78,6 +78,7 @@ export class AdminUsersController {
               'event_admin',
               'member',
               'assignable_admin',
+              'admins',
             ])
             .optional(),
           enabled: z

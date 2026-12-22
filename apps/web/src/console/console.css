@@ -308,6 +308,12 @@
   align-items: center;
   gap: 20px;
 }
+.c-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 .console-ui .c-eyebrow {
   font-size: 10px;
   line-height: 1.8;
@@ -442,6 +448,12 @@
 .c-section-heading p {
   font-size: 11px;
   margin-top: 4px;
+}
+.c-section-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 .c-text-button {
   display: inline-flex;
@@ -1363,7 +1375,8 @@
   .c-page-heading {
     align-items: flex-start;
   }
-  .c-page-heading > button {
+  .c-page-heading > button,
+  .c-page-heading > .c-heading-actions {
     margin-top: 10px;
   }
   .console-ui h1 {
@@ -1427,8 +1440,12 @@
     flex-direction: column;
     gap: 13px;
   }
-  .c-page-heading > button {
+  .c-page-heading > button,
+  .c-page-heading > .c-heading-actions {
     margin-top: 0;
+  }
+  .c-page-heading > button,
+  .c-heading-actions > button {
     min-height: 42px;
   }
   .c-page-heading h1 {

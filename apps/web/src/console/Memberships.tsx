@@ -692,7 +692,7 @@ function MembershipDialog({
         )}
         <label>
           {t('Reason')}
-          <textarea name="reason" rows={2} required maxLength={500} />
+          <textarea name="reason" rows={2} maxLength={500} />
         </label>
         {error && <Alert>{error}</Alert>}
         <div className="c-dialog-actions">

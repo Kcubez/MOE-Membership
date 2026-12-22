@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dateOnly, reason, version } from '../common/domain/rules.js';
+import { dateOnly, optionalReason, version } from '../common/domain/rules.js';
 export const attendanceType = z.string().min(1).max(128);
 export const clockTime = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
 export const amount = z
@@ -14,6 +14,21 @@ export const attendanceRates = z
       .object({
         typeId: attendanceType,
         price: amount,
+      })
+      .strict(),
+  )
+  .min(1)
+  .max(100)
+  .refine(
+    (rates) => new Set(rates.map((rate) => rate.typeId)).size === rates.length,
+  );
+export const eventAttendanceRates = z
+  .array(
+    z
+      .object({
+        typeId: attendanceType,
+        price: amount,
+        location: z.string().trim().min(1).max(2000).optional(),
       })
       .strict(),
   )
@@ -45,7 +60,7 @@ export const trainingInput = z
     planVersion: version,
     eventType: attendanceType.optional(),
     price: amount.optional(),
-    attendanceRates: attendanceRates.optional(),
+    attendanceRates: eventAttendanceRates.optional(),
     eventTime: clockTime,
     endTime: clockTime.optional(),
     venue: z.string().trim().max(300).optional(),
@@ -74,13 +89,16 @@ export const trainingInput = z
               .max(2000)
               .regex(/^https?:\/\//)
               .optional(),
+            locations: z
+              .record(attendanceType, z.string().trim().min(1).max(2000))
+              .optional(),
           })
           .strict(),
       )
       .min(1)
       .max(99)
       .refine((v) => new Set(v.map((d) => d.date)).size === v.length),
-    reason,
+    reason: optionalReason,
   })
   .strict();
 export type TrainingInput = z.infer<typeof trainingInput>;

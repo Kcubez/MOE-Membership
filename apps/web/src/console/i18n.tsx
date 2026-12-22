@@ -75,6 +75,8 @@ const my: Record<string, string> = {
     'အသင်းဝင်များအတွက် အကျဉ်းချုပ်ဖော်ပြချက်…',
   'Stored in Change History and mirrored to the Audit Log.':
     'ပြောင်းလဲမှုမှတ်တမ်းနှင့် စစ်ဆေးမှုမှတ်တမ်းတွင် သိမ်းဆည်းမည်။',
+  'Optional · stored in Change History and mirrored to the Audit Log.':
+    'မဖြစ်မနေ မလိုပါ · ပြောင်းလဲမှုမှတ်တမ်းနှင့် စစ်ဆေးမှုမှတ်တမ်းတွင် သိမ်းဆည်းမည်။',
   'Explain why this record is being created or changed.':
     'ဤမှတ်တမ်းကို ဖန်တီးခြင်း သို့မဟုတ် ပြင်ဆင်ခြင်း အကြောင်းရင်းကို ရေးပါ။',
   'Filtered by the chosen category.':
@@ -509,6 +511,14 @@ const my: Record<string, string> = {
   'Welcome back': 'ပြန်လည်ကြိုဆိုပါသည်',
   'Create account': 'အကောင့်ဖန်တီးမည်',
   'Manage accounts': 'အကောင့်များ စီမံရန်',
+  'Manage members': 'အသင်းဝင်များ စီမံရန်',
+  'Manage admins': 'စီမံခန့်ခွဲသူများ စီမံရန်',
+  'View members': 'အသင်းဝင်များ ကြည့်မည်',
+  'View admins': 'စီမံခန့်ခွဲသူများ ကြည့်မည်',
+  'Create members and manage access':
+    'အသင်းဝင်အသစ် ဖန်တီးပြီး အသုံးပြုခွင့် စီမံမည်',
+  'Create admins and manage roles':
+    'စီမံခန့်ခွဲသူ ဖန်တီးပြီး အခန်းကဏ္ဍ စီမံမည်',
   'All roles': 'အခန်းကဏ္ဍအားလုံး',
   'All statuses': 'အခြေအနေအားလုံး',
   Enabled: 'အသုံးပြုခွင့်ရှိ',
@@ -744,6 +754,38 @@ Object.assign(my, {
     'ယခင်ပွဲဆက်တင်များ ပြန်တင်ပါက လက်ရှိ Program၊ ရက်စွဲများ၊ ပြင်ဆင်ချက်များနှင့် Event Admin များ အစားထိုးသွားပါမည်။',
   'Clear & continue': 'ရှင်းပြီး ဆက်လုပ်မည်',
   'Replace settings': 'အစားထိုးမည်',
+  'Use same link': 'Link တူတူသုံးမည်',
+  'Customize location': 'နေရာ သီးသန့်ပြင်မည်',
+  'Hide location': 'နေရာပြင်ဆင်မှု ပိတ်မည်',
+  'Using event default locations': 'ပွဲ၏ မူလနေရာ/လင့်ခ်များကို သုံးထားသည်',
+  'Custom location set': 'နေရာ သီးသန့်ပြင်ထားသည်',
+  'Prefilled from program — set price and location per mode.':
+    'အစီအစဉ်မှ ဖြည့်ထားသည် — အမျိုးအစားတစ်ခုချင်းစီ ဈေးနှင့် နေရာ/လင့်ခ် ထည့်ပါ။',
+  Members: 'အသင်းဝင်များ',
+  Admins: 'စီမံသူများ',
+  'Create member': 'အသင်းဝင်အသစ် ထည့်မည်',
+  'Create admin': 'Admin အသစ် ထည့်မည်',
+  'Member ID': 'အသင်းဝင်နံပါတ်',
+  'All admins': 'Admin အားလုံး',
+  'Search by name, phone or member code':
+    'အမည်၊ ဖုန်း သို့မဟုတ် အသင်းဝင်ကုဒ်ဖြင့် ရှာရန်',
+  'Search by name or email': 'အမည် သို့မဟုတ် အီးမေးလ်ဖြင့် ရှာရန်',
+  'Members on this page': 'ဤစာမျက်နှာရှိ အသင်းဝင်များ',
+  'Admins on this page': 'ဤစာမျက်နှာရှိ Admin များ',
+  'No matching members': 'ကိုက်ညီသော အသင်းဝင် မရှိပါ',
+  'No matching admins': 'ကိုက်ညီသော Admin မရှိပါ',
+  'Try a different name, phone number or member code.':
+    'အခြားအမည်၊ ဖုန်းနံပါတ် သို့မဟုတ် အသင်းဝင်ကုဒ်ဖြင့် ပြန်ရှာပါ။',
+  'Try a different name or email address.':
+    'အခြားအမည် သို့မဟုတ် အီးမေးလ်ဖြင့် ပြန်ရှာပါ။',
+  'Manage member accounts, phone logins and personal QR codes.':
+    'အသင်းဝင်အကောင့်များ၊ ဖုန်းဝင်ရောက်မှုနှင့် ကိုယ်ပိုင် QR ကုဒ်များကို စီမံပါ။',
+  'Manage system, management and event administrator accounts.':
+    'System၊ Management နှင့် Event Admin အကောင့်များကို စီမံပါ။',
+  'Create a member account using a Myanmar phone number.':
+    'မြန်မာဖုန်းနံပါတ်ဖြင့် အသင်းဝင်အကောင့်အသစ် ဖန်တီးပါ။',
+  'Create a management or event admin account.':
+    'Management သို့မဟုတ် Event Admin အကောင့်အသစ် ဖန်တီးပါ။',
 });
 const displayTerms: Record<string, string> = {
   Memberships: 'Enrollments',

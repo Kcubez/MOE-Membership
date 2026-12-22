@@ -24,7 +24,7 @@ import { DomainExceptionFilter } from '../common/domain/errors.js';
 import {
   parse,
   pageQuery,
-  reason,
+  optionalReason,
   version,
   dateOnly,
 } from '../common/domain/rules.js';
@@ -98,7 +98,7 @@ export class AdminMeetupSessionsController {
             meetupDate: dateOnly,
             open: z.boolean(),
             staffIds,
-            reason,
+            reason: optionalReason,
           })
           .strict(),
         body,
@@ -113,7 +113,12 @@ export class AdminMeetupSessionsController {
     return this.service.changeState(
       req.actor,
       id,
-      parse(z.object({ open: z.boolean(), version, reason }).strict(), body),
+      parse(
+        z
+          .object({ open: z.boolean(), version, reason: optionalReason })
+          .strict(),
+        body,
+      ),
     );
   }
   @Put(':id/staff') staff(
@@ -124,7 +129,10 @@ export class AdminMeetupSessionsController {
     return this.service.replaceStaff(
       req.actor,
       id,
-      parse(z.object({ staffIds, version, reason }).strict(), body),
+      parse(
+        z.object({ staffIds, version, reason: optionalReason }).strict(),
+        body,
+      ),
     );
   }
   @Get(':id/audit')

@@ -18,6 +18,7 @@ export type TrainingEvent = {
   attendanceRates: {
     typeId: string;
     price: string;
+    location: string | null;
     type: { name: string; locationKind: string };
   }[];
   endTime: string | null;
@@ -36,6 +37,11 @@ export type TrainingEvent = {
     occurrenceEndTime: string | null;
     occurrenceLink: string | null;
     occurrenceTime: string | null;
+    locations?: {
+      typeId: string;
+      location: string;
+      type?: { name: string; locationKind: string };
+    }[];
     assignments: { user: { id: string; name: string; email: string } }[];
   }[];
 };

@@ -141,6 +141,7 @@ model AttendanceType {
   locationKind String @default("link")
   events TrainingEvent[]
   eventRates EventRate[]
+  occurrenceLocations OccurrenceLocation[]
   primaryFor Plan[]
   @@map("attendance_types")
 }
@@ -149,10 +150,21 @@ model EventRate {
   eventId String
   typeId String
   price Decimal @db.Decimal(14,2)
+  location String?
   event TrainingEvent @relation(fields:[eventId],references:[id],onDelete:Cascade,onUpdate:NoAction)
   type AttendanceType @relation(fields:[typeId],references:[id],onDelete:Restrict,onUpdate:NoAction)
   @@id([eventId,typeId])
   @@map("event_rates")
+}
+
+model OccurrenceLocation {
+  sessionId String
+  typeId String
+  location String
+  session MeetupSession @relation(fields:[sessionId],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  type AttendanceType @relation(fields:[typeId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  @@id([sessionId,typeId])
+  @@map("occurrence_locations")
 }
 
 model TrainingEvent {
@@ -290,6 +302,7 @@ model MeetupSession {
   updatedAt   DateTime      @default(now()) @db.Timestamptz(6)
   plan        Plan          @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   assignments MeetupStaff[]
+  locations   OccurrenceLocation[]
 
   @@index([meetupDate, id])
   @@index([planId])

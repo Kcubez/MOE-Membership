@@ -138,9 +138,15 @@ export function TrainingEvents({
                   {e.attendanceRates.map((rate) => (
                     <p key={rate.typeId}>
                       {rate.type.name} · {rate.price}
+                      {rate.location ? ` · ${rate.location}` : ''}
                     </p>
                   ))}
-                  <p>{[e.venue, e.meetingLink].filter(Boolean).join(' · ')}</p>
+                  {!e.attendanceRates.some((r) => r.location) &&
+                    (e.venue || e.meetingLink) && (
+                      <p>
+                        {[e.venue, e.meetingLink].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
                   <p>
                     {eventRange(e.eventTime, e.endTime, e.durationHours) ||
                       'Not set'}
@@ -161,18 +167,21 @@ export function TrainingEvents({
                               e.durationHours,
                             ) || 'Time not set'}
                           </span>
-                          {o.occurrenceAddress && (
-                            <small>
-                              {[
-                                ...new Set([
-                                  o.occurrenceAddress,
-                                  o.occurrenceLink,
-                                ]),
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </small>
-                          )}
+                          {(() => {
+                            const locs = o.locations?.length
+                              ? [...new Set(o.locations.map((l) => l.location))]
+                              : [
+                                  ...new Set(
+                                    [
+                                      o.occurrenceAddress,
+                                      o.occurrenceLink,
+                                    ].filter(Boolean),
+                                  ),
+                                ];
+                            return locs.length > 0 ? (
+                              <small>{locs.join(' · ')}</small>
+                            ) : null;
+                          })()}
                         </li>
                       ))}
                       {e.occurrences.length > 4 && (
@@ -342,7 +351,7 @@ export function TrainingEvents({
               </Field>
             )}
             <Field label="Reason">
-              <textarea name="reason" required maxLength={500} rows={2} />
+              <textarea name="reason" maxLength={500} rows={2} />
             </Field>
             {formError && <Alert>{formError}</Alert>}
             <FormActions

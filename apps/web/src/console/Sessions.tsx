@@ -683,7 +683,7 @@ function SessionDialog({
         )}
         <label>
           {t('Reason')}
-          <textarea name="reason" required maxLength={500} rows={2} />
+          <textarea name="reason" maxLength={500} rows={2} />
         </label>
         {error && <Alert>{error}</Alert>}
         <div className="c-dialog-actions">

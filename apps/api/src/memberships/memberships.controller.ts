@@ -25,12 +25,17 @@ import {
   parse,
   pageQuery,
   reason,
+  optionalReason,
   version,
   visits,
   dateOnly,
 } from '../common/domain/rules.js';
 import { MembershipsService } from './memberships.service.js';
-const period = { startDate: dateOnly, endDate: dateOnly, reason };
+const period = {
+  startDate: dateOnly,
+  endDate: dateOnly,
+  reason: optionalReason,
+};
 const enrollmentFields = {
   occurrenceIds: z
     .array(z.string().min(1).max(128))
@@ -191,7 +196,7 @@ export class MembershipsController {
     return this.service.cancel(
       req.actor,
       id,
-      parse(z.object({ version, reason }).strict(), body),
+      parse(z.object({ version, reason: optionalReason }).strict(), body),
     );
   }
 }

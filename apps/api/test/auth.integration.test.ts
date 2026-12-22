@@ -651,7 +651,7 @@ test(
         .set('Authorization', `Bearer ${admin.body.token}`)
         .expect(200);
       assert.equal(summary.body.total, 3);
-      assert.equal(summary.body.staff, 1);
+      assert.equal(summary.body.staff, 2);
       await api
         .get('/api/v1/admin/users/summary')
         .set('Authorization', `Bearer ${staff.body.token}`)

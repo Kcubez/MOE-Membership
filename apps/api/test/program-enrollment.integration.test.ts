@@ -913,6 +913,117 @@ test(
       );
       assert.equal(firstDay.startTime, '12:00');
       assert.equal(firstDay.endTime, '13:30');
+      const perRateProgram = (
+        await write('/admin/programs', {
+          ...programBody,
+          name: 'Per-rate Location Program',
+          categoryId: anotherCategory.id,
+          attendanceType: undefined,
+          attendanceRates: [
+            { typeId: 'Offline', price: '200' },
+            { typeId: 'Zoom', price: '120' },
+            { typeId: customType.id, price: '150' },
+          ],
+        }).expect(200)
+      ).body;
+      const perRateEventBody = {
+        ...multiEvent,
+        name: 'Per-rate Location Event',
+        planId: perRateProgram.id,
+        planVersion: perRateProgram.version,
+        venue: undefined,
+        meetingLink: undefined,
+        endTime: '11:00',
+        attendanceRates: [
+          { typeId: 'Offline', price: '210', location: 'Room B, Yangon' },
+          {
+            typeId: 'Zoom',
+            price: '125',
+            location: 'https://zoom.us/j/123456',
+          },
+          {
+            typeId: customType.id,
+            price: '155',
+            location: 'https://meet.google.com/abc-defg-hij',
+          },
+        ],
+        dates: [
+          {
+            date: day,
+            locations: {
+              [customType.id]: 'https://meet.google.com/day1-override',
+            },
+          },
+          ...multiEvent.dates.slice(1),
+        ],
+      };
+      await write('/admin/training-events', {
+        ...perRateEventBody,
+        attendanceRates: [
+          { typeId: 'Offline', price: '210', location: 'Room B, Yangon' },
+          { typeId: 'Zoom', price: '125', location: 'not-a-url' },
+        ],
+      }).expect(409);
+      await write('/admin/training-events', {
+        ...perRateEventBody,
+        dates: [
+          {
+            date: day,
+            locations: { unknown_type: 'https://example.com/nope' },
+          },
+          ...multiEvent.dates.slice(1),
+        ],
+      }).expect(409);
+      const perRateEvent = (
+        await write('/admin/training-events', perRateEventBody).expect(200)
+      ).body;
+      assert.equal(perRateEvent.venue, 'Room B, Yangon');
+      assert.equal(perRateEvent.meetingLink, 'https://zoom.us/j/123456');
+      assert.equal(
+        perRateEvent.attendanceRates.find(
+          (r: { typeId: string }) => r.typeId === customType.id,
+        )?.location,
+        'https://meet.google.com/abc-defg-hij',
+      );
+      assert.equal(
+        perRateEvent.occurrences[0].locations.find(
+          (l: { typeId: string }) => l.typeId === customType.id,
+        )?.location,
+        'https://meet.google.com/day1-override',
+      );
+      const perRateEnroll = (
+        await write('/admin/enrollments', {
+          userId: second.user.id,
+          planId: perRateProgram.id,
+          planVersion: perRateProgram.version,
+          eventId: perRateEvent.id,
+          attendanceType: customType.id,
+          startDate: day,
+          endDate: shift(2),
+          paymentMethod: 'Cash',
+          reason: '',
+        }).expect(200)
+      ).body;
+      const perRateAudit = (
+        await get('/admin/enrollments/' + perRateEnroll.id + '/audit').expect(
+          200,
+        )
+      ).body;
+      assert.ok(perRateAudit.items[0].reason.trim().length > 0);
+      const perRateDay1 = perRateEnroll.attendanceDates.find(
+        (d: { date: string }) => d.date === day,
+      );
+      assert.equal(
+        perRateDay1.location,
+        'https://meet.google.com/day1-override',
+      );
+      const perRateDay2 = perRateEnroll.attendanceDates.find(
+        (d: { date: string }) => d.date === shift(1),
+      );
+      assert.equal(
+        perRateDay2.location,
+        'https://meet.google.com/abc-defg-hij',
+      );
       const hourlyProgram = (
         await write('/admin/programs', {
           ...programBody,

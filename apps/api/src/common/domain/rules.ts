@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { z } from 'zod';
 export const reason = z.string().trim().min(1).max(500);
+export const optionalReason = z.string().trim().max(500).optional().default('');
 export const version = z.number().int().min(1).max(2147483647);
 export const visits = z.number().int().min(1).max(2147483647);
 export const dateOnly = z

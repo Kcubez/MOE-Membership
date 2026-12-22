@@ -78,7 +78,7 @@
                   "replaceExisting": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Explicitly replace the authenticated member\u2019s previous Telegram connection. Never replaces another member\u2019s connection."
+                    "description": "Explicitly replace the authenticated member’s previous Telegram connection. Never replaces another member’s connection."
                   }
                 }
               }
@@ -761,7 +761,8 @@
                 "management_admin",
                 "event_admin",
                 "member",
-                "assignable_admin"
+                "assignable_admin",
+                "admins"
               ]
             }
           },
@@ -1125,7 +1126,8 @@
                     },
                     "staff": {
                       "type": "integer",
-                      "minimum": 0
+                      "minimum": 0,
+                      "description": "Total admin accounts across system_admin, management_admin, and event_admin (including disabled accounts)."
                     },
                     "passwordChangesRequired": {
                       "type": "integer",
@@ -1604,7 +1606,6 @@
                   "description",
                   "benefits",
                   "totalVisits",
-                  "reason",
                   "version"
                 ],
                 "properties": {
@@ -1628,7 +1629,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   },
                   "version": {
@@ -1744,7 +1745,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["archived", "version", "reason"],
+                "required": ["archived", "version"],
                 "properties": {
                   "archived": {
                     "type": "boolean"
@@ -1755,7 +1756,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   }
                 }
@@ -1795,7 +1796,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["action", "version", "reason"],
+                "required": ["action", "version"],
                 "properties": {
                   "action": {
                     "type": "string",
@@ -1807,7 +1808,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   }
                 }
@@ -2391,13 +2392,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "startDate",
-                  "endDate",
-                  "totalVisits",
-                  "version",
-                  "reason"
-                ],
+                "required": ["startDate", "endDate", "totalVisits", "version"],
                 "properties": {
                   "startDate": {
                     "type": "string",
@@ -2417,7 +2412,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   }
                 }
@@ -2533,7 +2528,6 @@
                   "startDate",
                   "endDate",
                   "planVersion",
-                  "reason",
                   "totalVisits"
                 ],
                 "properties": {
@@ -2551,7 +2545,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   },
                   "totalVisits": {
@@ -2669,7 +2663,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["version", "reason"],
+                "required": ["version"],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -2677,7 +2671,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   }
                 }
@@ -4744,7 +4738,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3–100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -4904,7 +4898,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3–100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5001,7 +4995,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3–100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5096,7 +5090,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3–100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5234,7 +5228,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   },
                   "version": {
@@ -5252,7 +5246,6 @@
                   "price",
                   "status",
                   "name",
-                  "reason",
                   "version",
                   "attendanceType"
                 ],
@@ -5275,7 +5268,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3–100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5365,7 +5358,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["archived", "version", "reason"],
+                "required": ["archived", "version"],
                 "properties": {
                   "archived": {
                     "type": "boolean"
@@ -5376,7 +5369,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   }
                 }
@@ -5398,7 +5391,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3–100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "parameters": [
           {
             "in": "path",
@@ -5416,7 +5409,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["action", "version", "reason"],
+                "required": ["action", "version"],
                 "properties": {
                   "action": {
                     "type": "string",
@@ -5428,7 +5421,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   }
                 }
@@ -5484,7 +5477,7 @@
             "bearerSession": []
           }
         ],
-        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3\u2013100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
+        "description": "Program category, type, Attendance Type, eligible count and decimal price. Names 3–100 characters, unique within Category case-insensitively. No program validity window. Updates require version/reason and preserve enrollment snapshots. configured=true excludes legacy programs missing Attendance Type or eligible count.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5589,7 +5582,7 @@
             "bearerSession": []
           }
         ],
-        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event’s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader’s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5730,7 +5723,7 @@
             "bearerSession": []
           }
         ],
-        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event’s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader’s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5827,7 +5820,7 @@
             "bearerSession": []
           }
         ],
-        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event’s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader’s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -5922,7 +5915,7 @@
             "bearerSession": []
           }
         ],
-        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event’s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader’s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6012,13 +6005,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [
-                  "startDate",
-                  "endDate",
-                  "totalVisits",
-                  "version",
-                  "reason"
-                ],
+                "required": ["startDate", "endDate", "totalVisits", "version"],
                 "properties": {
                   "startDate": {
                     "type": "string",
@@ -6038,7 +6025,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   }
                 }
@@ -6060,7 +6047,7 @@
             "bearerSession": []
           }
         ],
-        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event’s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader’s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6205,7 +6192,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   },
                   "eventId": {
@@ -6217,7 +6204,6 @@
                 },
                 "required": [
                   "planVersion",
-                  "reason",
                   "eventId",
                   "endDate",
                   "paymentMethod"
@@ -6242,7 +6228,7 @@
             "bearerSession": []
           }
         ],
-        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event’s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader’s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6332,7 +6318,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["version", "reason"],
+                "required": ["version"],
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -6340,7 +6326,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   }
                 }
@@ -6362,7 +6348,7 @@
             "bearerSession": []
           }
         ],
-        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event’s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader’s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6467,7 +6453,7 @@
             "bearerSession": []
           }
         ],
-        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event’s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader’s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6582,7 +6568,7 @@
             "bearerSession": []
           }
         ],
-        "description": "All new program types require one eventId. Optional occurrenceIds select only that event\u2019s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader\u2019s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
+        "description": "All new program types require one eventId. Optional occurrenceIds select only that event’s dates; absent/empty selects all event dates. Start defaults to today Asia/Yangon; endDate is required and the period must include selected dates. Price defaults from event; paymentMethod is required; Bank Transfer needs the authenticated uploader’s private unused paymentProofId. Allowance snapshots the program and cannot be overridden. New purchases reject another active term; renewals may replace the current term only in a nonoverlapping period. Member responses exclude payment metadata, proof IDs and private notes. Admin occurrence details remain assignment-scoped.",
         "responses": {
           "200": {
             "description": "Success",
@@ -6798,7 +6784,7 @@
             }
           }
         ],
-        "description": "Console-only categories: name 2\u201360 characters, unique case-insensitively; optional description max300. PATCH requires version and active; stale updates409."
+        "description": "Console-only categories: name 2–60 characters, unique case-insensitively; optional description max300. PATCH requires version and active; stale updates409."
       },
       "post": {
         "summary": "Create category",
@@ -6893,7 +6879,7 @@
             }
           }
         },
-        "description": "Console-only categories: name 2\u201360 characters, unique case-insensitively; optional description max300. PATCH requires version and active; stale updates409."
+        "description": "Console-only categories: name 2–60 characters, unique case-insensitively; optional description max300. PATCH requires version and active; stale updates409."
       }
     },
     "/api/v1/admin/categories/{id}": {
@@ -7020,7 +7006,7 @@
             }
           }
         ],
-        "description": "Console-only categories: name 2\u201360 characters, unique case-insensitively; optional description max300. PATCH requires version and active; stale updates409."
+        "description": "Console-only categories: name 2–60 characters, unique case-insensitively; optional description max300. PATCH requires version and active; stale updates409."
       }
     },
     "/api/v1/admin/training-events": {
@@ -7352,11 +7338,11 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   }
                 },
-                "required": ["version", "status", "reason"],
+                "required": ["version", "status"],
                 "additionalProperties": false
               }
             }
@@ -7466,7 +7452,7 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["staffIds", "version", "reason"],
+                "required": ["staffIds", "version"],
                 "properties": {
                   "staffIds": {
                     "type": "array",
@@ -7485,7 +7471,7 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1,
+                    "minLength": 0,
                     "maxLength": 500
                   }
                 }
@@ -7836,7 +7822,7 @@
     },
     "/api/v1/admin/check-in-members": {
       "get": {
-        "summary": "Search today\u2019s enrolled members by parent event ID",
+        "summary": "Search today’s enrolled members by parent event ID",
         "operationId": "searchTodayCheckInMembers",
         "security": [
           {
@@ -7886,6 +7872,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Today member search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckInMemberPage"
+                }
+              }
+            }
+          },
           "400": {
             "description": "INVALID_INPUT",
             "content": {
@@ -7942,16 +7938,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DomainError"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Today member search",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckInMemberPage"
                 }
               }
             }
@@ -8177,7 +8163,7 @@
       "PlanInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "description", "benefits", "reason"],
+        "required": ["name", "description", "benefits"],
         "properties": {
           "name": {
             "type": "string",
@@ -8194,7 +8180,7 @@
           },
           "reason": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 500
           }
         }
@@ -8208,7 +8194,6 @@
           "planVersion",
           "startDate",
           "endDate",
-          "reason",
           "totalVisits"
         ],
         "properties": {
@@ -8232,7 +8217,7 @@
           },
           "reason": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 500
           },
           "totalVisits": {
@@ -8635,14 +8620,7 @@
       "SessionCreate": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "name",
-          "planId",
-          "meetupDate",
-          "open",
-          "staffIds",
-          "reason"
-        ],
+        "required": ["name", "planId", "meetupDate", "open", "staffIds"],
         "properties": {
           "name": {
             "type": "string",
@@ -8673,7 +8651,7 @@
           },
           "reason": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 500
           }
         }
@@ -8681,7 +8659,7 @@
       "SessionStateChange": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["open", "version", "reason"],
+        "required": ["open", "version"],
         "properties": {
           "open": {
             "type": "boolean"
@@ -8692,7 +8670,7 @@
           },
           "reason": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 500
           }
         }
@@ -8700,7 +8678,7 @@
       "SessionStaffChange": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["staffIds", "version", "reason"],
+        "required": ["staffIds", "version"],
         "properties": {
           "staffIds": {
             "type": "array",
@@ -8718,7 +8696,7 @@
           },
           "reason": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 500
           }
         }
@@ -9172,7 +9150,7 @@
           },
           "reason": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 500
           },
           "attendanceType": {
@@ -9186,7 +9164,6 @@
           "price",
           "status",
           "name",
-          "reason",
           "attendanceType"
         ],
         "additionalProperties": false,
@@ -9268,13 +9245,20 @@
                   "format": "uri",
                   "maxLength": 2000,
                   "pattern": "^https?://"
+                },
+                "locations": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
                 }
               }
             }
           },
           "reason": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 500
           },
           "categoryId": {
@@ -9330,6 +9314,10 @@
                     }
                   ],
                   "description": "Stored as numeric(14,2); responses serialize decimal strings. No online payment processing."
+                },
+                "location": {
+                  "type": "string",
+                  "maxLength": 2000
                 }
               }
             }
@@ -9341,7 +9329,6 @@
           "planVersion",
           "staffIds",
           "dates",
-          "reason",
           "eventTime"
         ],
         "additionalProperties": false,
@@ -9435,6 +9422,21 @@
                 "occurrenceLink": {
                   "type": "string",
                   "nullable": true
+                },
+                "locations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["typeId", "location"],
+                    "properties": {
+                      "typeId": {
+                        "type": "string"
+                      },
+                      "location": {
+                        "type": "string"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -9467,6 +9469,10 @@
                 },
                 "price": {
                   "type": "string"
+                },
+                "location": {
+                  "type": "string",
+                  "nullable": true
                 }
               }
             }
@@ -9537,7 +9543,7 @@
           },
           "reason": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 0,
             "maxLength": 500
           },
           "eventId": {
@@ -9555,7 +9561,6 @@
           "userId",
           "planId",
           "planVersion",
-          "reason",
           "eventId",
           "endDate",
           "paymentMethod"

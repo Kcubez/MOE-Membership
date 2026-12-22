@@ -13,6 +13,9 @@ const eventInclude = {
   plan: { include: { category: true } },
   occurrences: {
     include: {
+      locations: {
+        include: { type: { select: { name: true, locationKind: true } } },
+      },
       assignments: {
         select: { user: { select: { id: true, name: true, email: true } } },
       },
@@ -289,21 +292,65 @@ export class ProgramsService {
           );
         const offline = modes.some((m) => m.locationKind === 'venue');
         const online = modes.some((m) => m.locationKind === 'link');
+        const modeMap = new Map(modes.map((m) => [m.id, m]));
+        if ((!offline && input.venue) || (!online && input.meetingLink))
+          conflict(
+            'INVALID_LOCATION',
+            'Provide a venue for in-person attendance and a meeting link for remote attendance.',
+          );
+        const resolvedRates = selected.map((r) => {
+          const mode = modeMap.get(r.typeId)!;
+          const isVenue = mode.locationKind === 'venue';
+          const loc =
+            ('location' in r ? r.location : undefined) ??
+            (isVenue ? input.venue : input.meetingLink);
+          if (
+            !loc ||
+            (isVenue
+              ? loc.length > 300
+              : !/^https?:\/\//.test(loc) || loc.length > 2000)
+          )
+            conflict(
+              'INVALID_LOCATION',
+              'Provide a venue for in-person attendance and a meeting link for remote attendance.',
+            );
+          return { typeId: r.typeId, price: r.price, location: loc };
+        });
         if (
-          offline !== !!input.venue ||
-          online !== !!input.meetingLink ||
-          input.dates.some(
-            (d) =>
+          input.dates.some((d) => {
+            if (
               (!online && d.meetingLink) ||
               (!offline && d.address && !/^https?:\/\//.test(d.address)) ||
-              (offline && (d.address?.length ?? 0) > 300),
-          )
+              (offline && (d.address?.length ?? 0) > 300)
+            )
+              return true;
+            if (d.locations) {
+              for (const [typeId, value] of Object.entries(d.locations)) {
+                const mode = modeMap.get(typeId);
+                if (!mode) return true;
+                if (
+                  mode.locationKind === 'venue'
+                    ? value.length > 300
+                    : !/^https?:\/\//.test(value) || value.length > 2000
+                )
+                  return true;
+              }
+            }
+            return false;
+          })
         )
           conflict(
             'INVALID_LOCATION',
             'Provide a venue for in-person attendance and a meeting link for remote attendance.',
           );
-        const baseAddress = input.venue || input.meetingLink!;
+        const eventVenue =
+          resolvedRates.find(
+            (r) => modeMap.get(r.typeId)!.locationKind === 'venue',
+          )?.location ?? null;
+        const eventMeetingLink =
+          resolvedRates.find(
+            (r) => modeMap.get(r.typeId)!.locationKind === 'link',
+          )?.location ?? null;
         function checkTime(start: string, end?: string) {
           if (!end && !input.attendanceRates) return;
           const expected =
@@ -323,34 +370,57 @@ export class ProgramsService {
           data: {
             name: input.name,
             planId: input.planId,
-            eventType: selected[0]!.typeId,
-            price: selected[0]!.price,
-            attendanceRates: { create: selected },
+            eventType: resolvedRates[0]!.typeId,
+            price: resolvedRates[0]!.price,
+            attendanceRates: { create: resolvedRates },
             endTime: input.endTime,
             eventTime: input.eventTime,
             durationHours,
-            venue: offline ? input.venue : null,
-            meetingLink: online ? input.meetingLink : null,
+            venue: eventVenue,
+            meetingLink: eventMeetingLink,
             capacity: input.capacity,
             status: input.status,
             occurrences: {
-              create: input.dates.map((date) => ({
-                name: input.name,
-                planId: input.planId,
-                meetupDate: new Date(`${date.date}T00:00Z`),
-                occurrenceAddress: date.address || baseAddress,
-                occurrenceLink: online
-                  ? date.meetingLink ||
-                    (!offline && date.address) ||
-                    input.meetingLink
-                  : null,
-                occurrenceEndTime: date.endTime ?? input.endTime,
-                occurrenceTime: date.time || input.eventTime,
-                open: input.status === 'Open',
-                assignments: {
-                  create: input.staffIds.map((userId) => ({ userId })),
-                },
-              })),
+              create: input.dates.map((date) => {
+                const occLocations = resolvedRates.map((r) => {
+                  const isVenue =
+                    modeMap.get(r.typeId)!.locationKind === 'venue';
+                  const override =
+                    date.locations?.[r.typeId] ??
+                    (isVenue
+                      ? date.address
+                      : date.meetingLink ||
+                        (!offline ? date.address : undefined));
+                  return { typeId: r.typeId, location: override || r.location };
+                });
+                const firstVenueLoc = occLocations.find(
+                  (l) => modeMap.get(l.typeId)!.locationKind === 'venue',
+                )?.location;
+                const firstLinkLoc = occLocations.find(
+                  (l) => modeMap.get(l.typeId)!.locationKind === 'link',
+                )?.location;
+                return {
+                  name: input.name,
+                  planId: input.planId,
+                  meetupDate: new Date(`${date.date}T00:00Z`),
+                  occurrenceAddress:
+                    firstVenueLoc ||
+                    date.address ||
+                    eventVenue ||
+                    firstLinkLoc ||
+                    eventMeetingLink,
+                  occurrenceLink: online
+                    ? firstLinkLoc || eventMeetingLink
+                    : null,
+                  occurrenceEndTime: date.endTime ?? input.endTime,
+                  occurrenceTime: date.time || input.eventTime,
+                  open: input.status === 'Open',
+                  locations: { create: occLocations },
+                  assignments: {
+                    create: input.staffIds.map((userId) => ({ userId })),
+                  },
+                };
+              }),
             },
           },
           include: eventInclude,

@@ -21,14 +21,19 @@ import {
 } from '../auth/session.guard.js';
 import { AdminGuard, SuperAdminGuard } from '../auth/roles.guard.js';
 import { DomainExceptionFilter } from '../common/domain/errors.js';
-import { parse, pageQuery, reason, version } from '../common/domain/rules.js';
+import {
+  parse,
+  pageQuery,
+  optionalReason,
+  version,
+} from '../common/domain/rules.js';
 import { PlansService, type PlanInput } from './plans.service.js';
 const input = z
   .object({
     name: z.string().trim().min(1).max(120),
     description: z.string().trim().max(2000),
     benefits: z.string().trim().max(4000),
-    reason,
+    reason: optionalReason,
     categoryId: programFields.categoryId.optional(),
     programType: programFields.programType.optional(),
     attendanceType: programFields.attendanceType.optional(),
@@ -134,7 +139,7 @@ export class PlansController {
           .object({
             action: z.enum(['move', 'restore', 'delete']),
             version,
-            reason,
+            reason: optionalReason,
           })
           .strict(),
         body,
@@ -150,7 +155,9 @@ export class PlansController {
       req.actor,
       id,
       parse(
-        z.object({ archived: z.boolean(), version, reason }).strict(),
+        z
+          .object({ archived: z.boolean(), version, reason: optionalReason })
+          .strict(),
         body,
       ),
     );

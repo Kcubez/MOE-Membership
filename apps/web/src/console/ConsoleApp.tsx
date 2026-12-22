@@ -66,7 +66,8 @@ const MemberApp = lazy(() =>
 );
 const pages: { key: string; label: string; icon: Icon; pending?: boolean }[] = [
   { key: 'overview', label: 'Overview', icon: DashboardIcon },
-  { key: 'users', label: 'Users & admins', icon: PersonIcon },
+  { key: 'members', label: 'Members', icon: PersonIcon },
+  { key: 'admins', label: 'Admins', icon: LockClosedIcon },
   { key: 'attendance-types', label: 'Attendance Types', icon: ReaderIcon },
   { key: 'categories', label: 'Program Types', icon: ReaderIcon },
   { key: 'plans', label: 'Programs', icon: ReaderIcon },
@@ -97,7 +98,8 @@ const aliases: Record<string, string> = {
   '/console/enrollments': '/console/memberships',
   '/console/training-events': '/console/sessions',
   '/console/login': '/login',
-  '/console/accounts': '/console/users',
+  '/console/users': '/console/members',
+  '/console/accounts': '/console/members',
   '/console/audit': '/console/audit-logs',
   '/console/overview': '/console',
 };
@@ -596,8 +598,10 @@ function Console({
                 }
               />
             </div>
-          ) : current.key === 'users' ? (
+          ) : current.key === 'members' || current.key === 'admins' ? (
             <Accounts
+              key={current.key}
+              scope={current.key}
               user={user}
               onAuthError={authError}
               onChanged={changed}
@@ -837,10 +841,22 @@ function Overview({
           <h1>{t('Overview')}</h1>
           <p>{t('A clear view of your community, with live account data.')}</p>
         </div>
-        <button className="c-button primary" onClick={() => navigate('users')}>
-          <PersonIcon />
-          {t('Manage accounts')}
-        </button>
+        <div className="c-heading-actions">
+          <button
+            className="c-button primary"
+            onClick={() => navigate('members')}
+          >
+            <PersonIcon />
+            {t('Manage members')}
+          </button>
+          <button
+            className="c-button secondary"
+            onClick={() => navigate('admins')}
+          >
+            <IdCardIcon />
+            {t('Manage admins')}
+          </button>
+        </div>
       </div>
       {error ? (
         <>
@@ -886,13 +902,22 @@ function Overview({
                   <h2>{t('Account directory')}</h2>
                   <p>{t('Members and administrators')}</p>
                 </div>
-                <button
-                  className="c-text-button"
-                  onClick={() => navigate('users')}
-                >
-                  {t('View all accounts')}
-                  <ArrowRightIcon />
-                </button>
+                <div className="c-section-links">
+                  <button
+                    className="c-text-button"
+                    onClick={() => navigate('members')}
+                  >
+                    {t('View members')}
+                    <ArrowRightIcon />
+                  </button>
+                  <button
+                    className="c-text-button"
+                    onClick={() => navigate('admins')}
+                  >
+                    {t('View admins')}
+                    <ArrowRightIcon />
+                  </button>
+                </div>
               </div>
               <div className="c-table-scroll">
                 <table className="c-table compact">
@@ -945,13 +970,23 @@ function Overview({
                   <p>{t('Keep your workspace up to date')}</p>
                 </div>
               </div>
-              <button onClick={() => navigate('users')}>
+              <button onClick={() => navigate('members')}>
                 <span className="c-feature-icon">
                   <PlusIcon />
                 </span>
                 <span>
-                  <strong>{t('Manage accounts')}</strong>
-                  <small>{t('Create accounts and manage access')}</small>
+                  <strong>{t('Manage members')}</strong>
+                  <small>{t('Create members and manage access')}</small>
+                </span>
+                <ArrowRightIcon />
+              </button>
+              <button onClick={() => navigate('admins')}>
+                <span className="c-feature-icon">
+                  <IdCardIcon />
+                </span>
+                <span>
+                  <strong>{t('Manage admins')}</strong>
+                  <small>{t('Create admins and manage roles')}</small>
                 </span>
                 <ArrowRightIcon />
               </button>

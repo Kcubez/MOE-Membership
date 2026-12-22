@@ -7,7 +7,7 @@ export const createDefaults: {
     typeIds: string[];
     endTime: string;
     time: string;
-    venue: string;
+    locations: Record<string, string>;
   };
   enrollment?: { planId: string; eventId: string; eventType: string };
 } = {};

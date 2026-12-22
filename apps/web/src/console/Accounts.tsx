@@ -33,7 +33,9 @@ type Action =
   | { kind: 'create' }
   | { kind: 'access' | 'reset'; account: Account }
   | { kind: 'qr'; account: Account };
+type Scope = 'members' | 'admins';
 type Props = {
+  scope: Scope;
   user: Identity;
   onAuthError: (error: unknown) => void;
   onNotice: (text: string) => void;
@@ -42,6 +44,7 @@ type Props = {
 };
 export function Accounts(props: Props) {
   const t = useText();
+  const isMembers = props.scope === 'members';
   const [search, setSearch] = useState('');
   const [applied, setApplied] = useState('');
   const [role, setRole] = useState('');
@@ -70,7 +73,7 @@ export function Accounts(props: Props) {
         {
           search: applied,
           cursor: cursors[page],
-          role: role || undefined,
+          role: isMembers ? 'member' : role || 'admins',
           enabled: access ? access === 'enabled' : undefined,
         },
         controller.signal,
@@ -88,7 +91,16 @@ export function Accounts(props: Props) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [applied, role, access, page, cursors, refresh, props.onAuthError]);
+  }, [
+    isMembers,
+    applied,
+    role,
+    access,
+    page,
+    cursors,
+    refresh,
+    props.onAuthError,
+  ]);
   function resetPage() {
     setPage(0);
     setCursors([undefined]);
@@ -104,20 +116,31 @@ export function Accounts(props: Props) {
     resetPage();
     setApplied(search.trim());
   }
+  const searchLabel = t(
+    isMembers
+      ? 'Search by name, phone or member code'
+      : 'Search by name or email',
+  );
   return (
     <>
       <div className="c-page-heading">
         <div>
           <p className="c-eyebrow">MOE MEMBERSHIP SYSTEM</p>
-          <h1>{t('Users & admins')}</h1>
-          <p>{t('Manage accounts, roles and access in one place.')}</p>
+          <h1>{t(isMembers ? 'Members' : 'Admins')}</h1>
+          <p>
+            {t(
+              isMembers
+                ? 'Manage member accounts, phone logins and personal QR codes.'
+                : 'Manage system, management and event administrator accounts.',
+            )}
+          </p>
         </div>
         <button
           className="c-button primary"
           onClick={() => setAction({ kind: 'create' })}
         >
           <PlusIcon />
-          {t('Create account')}
+          {t(isMembers ? 'Create member' : 'Create admin')}
         </button>
       </div>
       <section className="c-panel c-directory">
@@ -125,8 +148,8 @@ export function Accounts(props: Props) {
           <form className="c-search" onSubmit={searchSubmit}>
             <MagnifyingGlassIcon />
             <input
-              aria-label={t('Search by name, email or phone')}
-              placeholder={t('Search by name, email or phone')}
+              aria-label={searchLabel}
+              placeholder={searchLabel}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -135,34 +158,31 @@ export function Accounts(props: Props) {
             </button>
           </form>
           <div className="c-filters">
-            <Select
-              aria-label={t('Role')}
-              value={role}
-              onValueChange={(value) => {
-                setRole(value);
-                resetPage();
-              }}
-            >
-              <option value="">{t('All roles')}</option>
-              {[
-                'member',
-                'management_admin',
-                'system_admin',
-                'event_admin',
-              ].map((value) => (
-                <option key={value} value={value}>
-                  {t(
-                    value === 'system_admin'
-                      ? 'System Admin'
-                      : value === 'event_admin'
-                        ? 'Event Admin'
-                        : value === 'management_admin'
-                          ? 'Management Admin'
-                          : 'Member',
-                  )}
-                </option>
-              ))}
-            </Select>
+            {!isMembers && (
+              <Select
+                aria-label={t('Role')}
+                value={role}
+                onValueChange={(value) => {
+                  setRole(value);
+                  resetPage();
+                }}
+              >
+                <option value="">{t('All admins')}</option>
+                {['system_admin', 'management_admin', 'event_admin'].map(
+                  (value) => (
+                    <option key={value} value={value}>
+                      {t(
+                        value === 'system_admin'
+                          ? 'System Admin'
+                          : value === 'event_admin'
+                            ? 'Event Admin'
+                            : 'Management Admin',
+                      )}
+                    </option>
+                  ),
+                )}
+              </Select>
+            )}
             <Select
               aria-label={t('Access')}
               value={access}
@@ -205,7 +225,7 @@ export function Accounts(props: Props) {
                   <tr>
                     {[
                       'Name',
-                      'Role',
+                      isMembers ? 'Member ID' : 'Role',
                       'Access',
                       'Password setup',
                       'Actions',
@@ -227,20 +247,30 @@ export function Accounts(props: Props) {
                           <div>
                             <strong>
                               {account.name}
+                              {account.socialName && (
+                                <small className="c-muted">
+                                  {' '}
+                                  · {account.socialName}
+                                </small>
+                              )}
                               {account.id === props.user.id && (
                                 <small className="c-you">{t('You')}</small>
                               )}
                             </strong>
                             <span>
-                              {account.role === 'member'
-                                ? account.phone
-                                : account.email}
+                              {isMembers ? account.phone : account.email}
                             </span>
                           </div>
                         </div>
                       </td>
                       <td>
-                        <RoleBadge role={account.role} />
+                        {isMembers ? (
+                          <span className="c-muted">
+                            {account.memberNumber || '—'}
+                          </span>
+                        ) : (
+                          <RoleBadge role={account.role} />
+                        )}
                       </td>
                       <td>
                         <span
@@ -267,15 +297,17 @@ export function Accounts(props: Props) {
                       </td>
                       <td>
                         <div className="c-row-actions">
-                          <button
-                            className="c-button secondary small"
-                            title={t('Regenerate QR')}
-                            aria-label={`Regenerate QR for ${account.name}`}
-                            onClick={() => setAction({ kind: 'qr', account })}
-                          >
-                            <IdCardIcon />
-                            {t('Regenerate QR')}
-                          </button>
+                          {isMembers && (
+                            <button
+                              className="c-button secondary small"
+                              title={t('Regenerate QR')}
+                              aria-label={`Regenerate QR for ${account.name}`}
+                              onClick={() => setAction({ kind: 'qr', account })}
+                            >
+                              <IdCardIcon />
+                              {t('Regenerate QR')}
+                            </button>
+                          )}
                           <button
                             className="c-button secondary small"
                             disabled={account.role === 'system_admin'}
@@ -316,7 +348,7 @@ export function Accounts(props: Props) {
             </div>
             <div className="c-pagination">
               <span>
-                {t('Accounts on this page')}:{' '}
+                {t(isMembers ? 'Members on this page' : 'Admins on this page')}:{' '}
                 <strong>{data.items.length}</strong>
               </span>
               <div>
@@ -351,8 +383,16 @@ export function Accounts(props: Props) {
         ) : (
           <div className="c-empty">
             <MagnifyingGlassIcon />
-            <h2>{t('No matching accounts')}</h2>
-            <p>{t('Try a different name, email or phone number.')}</p>
+            <h2>
+              {t(isMembers ? 'No matching members' : 'No matching admins')}
+            </h2>
+            <p>
+              {t(
+                isMembers
+                  ? 'Try a different name, phone number or member code.'
+                  : 'Try a different name or email address.',
+              )}
+            </p>
             <button
               className="c-button secondary"
               onClick={() => {
@@ -385,6 +425,7 @@ export function Accounts(props: Props) {
         action && (
           <AccountDialog
             key={action.kind + ('account' in action ? action.account.id : '')}
+            scope={props.scope}
             action={action}
             user={props.user}
             onClose={() => setAction(undefined)}
@@ -398,6 +439,7 @@ export function Accounts(props: Props) {
   );
 }
 function AccountDialog({
+  scope,
   action,
   user,
   onClose,
@@ -405,6 +447,7 @@ function AccountDialog({
   onAuthError,
   onSignedOut,
 }: {
+  scope: Scope;
   action: Exclude<Action, { kind: 'qr' }>;
   user: Identity;
   onClose: () => void;
@@ -413,15 +456,20 @@ function AccountDialog({
   onSignedOut: Props['onSignedOut'];
 }) {
   const t = useText();
+  const isMembers = scope === 'members';
   const target = 'account' in action ? action.account : undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [role, setRole] = useState<
     'member' | 'management_admin' | 'event_admin'
   >(
-    target?.role === 'management_admin' || target?.role === 'event_admin'
-      ? target.role
-      : 'member',
+    target
+      ? target.role === 'management_admin' || target.role === 'event_admin'
+        ? target.role
+        : 'member'
+      : isMembers
+        ? 'member'
+        : 'management_admin',
   );
   const [enabled, setEnabled] = useState(target?.enabled ?? true);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -471,9 +519,10 @@ function AccountDialog({
       setBusy(false);
     }
   }
+  const createLabel = isMembers ? 'Create member' : 'Create admin';
   const title = t(
     action.kind === 'create'
-      ? 'Create account'
+      ? createLabel
       : action.kind === 'reset'
         ? 'Reset password'
         : 'Edit access',
@@ -483,20 +532,23 @@ function AccountDialog({
       <p className="c-subtitle">
         {target
           ? `${target.name} · ${(target.role === 'member' ? target.phone : target.email) ?? ''}`
-          : t('Create a member or admin account.')}
+          : t(
+              isMembers
+                ? 'Create a member account using a Myanmar phone number.'
+                : 'Create a management or event admin account.',
+            )}
       </p>
       <form className="c-form" onSubmit={submit}>
-        {action.kind !== 'reset' && (
+        {action.kind !== 'reset' && !isMembers && (
           <label>
             {t('Role')}
             <Select
               aria-label={t('Role')}
               value={role}
               onValueChange={(value) =>
-                setRole(value as 'member' | 'management_admin' | 'event_admin')
+                setRole(value as 'management_admin' | 'event_admin')
               }
             >
-              <option value="member">{t('Member')}</option>
               <option value="management_admin">{t('Management Admin')}</option>
               <option value="event_admin">{t('Event Admin')}</option>
             </Select>
@@ -610,7 +662,7 @@ function AccountDialog({
             <BusyLabel busy={busy}>
               {t(
                 action.kind === 'create'
-                  ? 'Create account'
+                  ? createLabel
                   : action.kind === 'reset'
                     ? 'Reset password'
                     : 'Save changes',

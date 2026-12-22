@@ -498,11 +498,10 @@ function PlanDialog({
         )}
         <Field
           label="Reason"
-          hint="Stored in Change History and mirrored to the Audit Log."
+          hint="Optional · stored in Change History and mirrored to the Audit Log."
         >
           <textarea
             name="reason"
-            required
             maxLength={500}
             rows={2}
             placeholder={t(

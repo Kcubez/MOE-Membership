@@ -21,7 +21,12 @@ import {
 } from '../auth/session.guard.js';
 import { AdminGuard, SuperAdminGuard } from '../auth/roles.guard.js';
 import { DomainExceptionFilter } from '../common/domain/errors.js';
-import { parse, pageQuery, version, reason } from '../common/domain/rules.js';
+import {
+  parse,
+  pageQuery,
+  version,
+  optionalReason,
+} from '../common/domain/rules.js';
 import { categoryInput, trainingInput } from './contracts.js';
 import { ProgramsService } from './programs.service.js';
 @Controller('admin/categories')
@@ -153,7 +158,7 @@ export class TrainingEventsController {
           .object({
             version,
             status: z.enum(['Scheduled', 'Open', 'Closed']),
-            reason,
+            reason: optionalReason,
           })
           .strict(),
         body,
@@ -177,7 +182,7 @@ export class TrainingEventsController {
               .max(100)
               .refine((v) => new Set(v).size === v.length),
             version,
-            reason,
+            reason: optionalReason,
           })
           .strict(),
         body,
